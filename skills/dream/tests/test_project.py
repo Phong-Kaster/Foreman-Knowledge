@@ -110,3 +110,17 @@ def test_conversion_keeps_every_other_section_word_for_word(tmp_path):
         regenerated = handle.read()
     assert "## Toolchain\n\n- Build: `./gradlew assembleDebug` (verified)" in regenerated
     assert "## Repository class\n\nProduct (real users rely on it; one initial skeleton long gone)." in regenerated
+
+
+def test_a_reference_index_written_as_a_table_is_read_too(tmp_path):
+    knowledge = make(tmp_path)
+    table = ("## Reference index\n\n| Topic | Covers | Read when |\n|---|---|---|\n"
+             "| `reference/run7-facts.md` | screens and navigation | a task adds a screen |\n")
+    text = HAND_WRITTEN.replace(HAND_WRITTEN[HAND_WRITTEN.index("## Reference index"):
+                                             HAND_WRITTEN.index("## Constraints (continued)")], table + "\n")
+    with open(os.path.join(knowledge, "PROJECT.md"), "w", encoding="utf-8") as handle:
+        handle.write(text)
+    _, topics = convert.convert(knowledge)
+    assert topics == 1
+    with open(os.path.join(knowledge, "PROJECT.md"), encoding="utf-8") as handle:
+        assert "- `reference/run7-facts.md` — screens and navigation — read when a task adds a screen" in handle.read()

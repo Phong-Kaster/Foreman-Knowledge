@@ -75,11 +75,10 @@ def _reference_lines(knowledge_dir):
     for name in sorted(os.listdir(folder)):
         if not name.endswith(".md"):
             continue
-        with open(os.path.join(folder, name), encoding="utf-8") as handle:
-            try:
-                meta, _ = entry.parse(handle.read())
-            except entry.EntryError:
-                meta = {}
+        try:
+            meta, _ = entry.parse(entry.read_text(os.path.join(folder, name)))
+        except entry.EntryError:
+            meta = {}
         summary = meta.get("summary", "(no summary: add one to this topic's frontmatter)")
         line = f"- `reference/{name}` — {summary}"
         if meta.get("read_when"):
@@ -99,8 +98,7 @@ def render(knowledge_dir):
     out += [f"- {body.strip()}" for _, _, body in constraints] or ["(none)"]
     repository = os.path.join(knowledge_dir, "repository.md")
     if os.path.isfile(repository):
-        with open(repository, encoding="utf-8") as handle:
-            out += ["", handle.read().strip()]  # its own '## ' headings, verbatim
+        out += ["", entry.read_text(repository).strip()]  # its own '## ' headings, verbatim
     references = _reference_lines(knowledge_dir)
     if references:
         out += ["", "## Reference index\n",
@@ -140,10 +138,7 @@ def main(argv):
         print(generate(argv[2]))
         return 0
     if len(argv) == 4 and argv[1] == "compare":
-        texts = []
-        for path in argv[2:]:
-            with open(path, encoding="utf-8") as handle:
-                texts.append(handle.read())
+        texts = [entry.read_text(path) for path in argv[2:]]
         problems = compare(*texts)
         for problem in problems:
             print(problem)

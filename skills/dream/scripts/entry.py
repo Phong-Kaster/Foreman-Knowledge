@@ -24,6 +24,21 @@ BODY_MAX = 4096
 FENCE = "---"
 
 
+def read_text(path):
+    """A Markdown file the engine or a person wrote: UTF-8, else Windows-1252.
+
+    Found on Foreman-Proving-Ground, 2026-11-13: its PROJECT.md held byte 0x97 (an em dash in
+    Windows-1252), written by PowerShell 5.1, whose Set-Content defaults to the ANSI code page. Read as
+    UTF-8 alone it crashed the port. Everything this package writes is UTF-8.
+    """
+    with open(path, "rb") as handle:
+        data = handle.read()
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", errors="replace")
+
+
 class EntryError(ValueError):
     """Raised when a file is not an entry or an entry breaks the schema."""
 
@@ -142,11 +157,10 @@ def validate(meta, body):
 
 def load(path):
     """Read one entry file; raise EntryError naming the file if it is not a valid entry."""
-    with open(path, encoding="utf-8") as handle:
-        try:
-            meta, body = parse(handle.read())
-        except EntryError as error:
-            raise EntryError(f"{path}: {error}") from None
+    try:
+        meta, body = parse(read_text(path))
+    except EntryError as error:
+        raise EntryError(f"{path}: {error}") from None
     problems = validate(meta, body)
     if problems:
         raise EntryError(f"{path}: " + "; ".join(problems))
