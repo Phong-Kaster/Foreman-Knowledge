@@ -26,35 +26,50 @@ def _path(store, folder, identifier):
 
 
 def plan(store, decisions):
-    """Every file write the decisions imply, validated: [(path, meta, body, action)]."""
-    writes, problems = [], []
+    """Every file write the decisions imply, validated: [(path, meta, body, action)].
+
+    One entry is written once: a retire or a score of an entry this pass also writes applies to the
+    new version, never to the old file on disk (which would silently undo the edit).
+    """
+    pending, problems = {}, []  # path -> [meta, body, actions]
+
+    def current(folder, identifier, verb):
+        path = _path(store, folder, identifier)
+        if path in pending:
+            return path, pending[path]
+        if not os.path.exists(path):
+            problems.append(f"{identifier}: cannot {verb}, no such entry")
+            return path, None
+        meta, body = entry.load(path)
+        pending[path] = [meta, body, []]
+        return path, pending[path]
+
     for item in decisions.get("write", []):
         meta, body = item["meta"], item["body"]
         path = _path(store, item["folder"], meta.get("id", "?"))
         if meta.get("kind") != FOLDERS[item["folder"]]:
             problems.append(f"{meta.get('id')}: a {meta.get('kind')} cannot go in {item['folder']}/")
-        problems += [f"{meta.get('id')}: {p}" for p in entry.validate(meta, body)]
-        writes.append((path, meta, body, "updated" if os.path.exists(path) else "added"))
+        action = "updated" if os.path.exists(path) else "added"
+        pending[path] = [meta, body, [action]]
     for item in decisions.get("retire", []):
-        path = _path(store, item["folder"], item["id"])
-        if not os.path.exists(path):
-            problems.append(f"{item['id']}: cannot retire, no such entry")
-            continue
-        meta, body = entry.load(path)
-        meta = dict(meta, status="retired", retired_because=item["because"], author="dreaming")
-        writes.append((path, meta, body, "retired"))
+        path, slot = current(item["folder"], item["id"], "retire")
+        if slot:
+            slot[0] = dict(slot[0], status="retired", retired_because=item["because"], author="dreaming")
+            slot[2].append("retired")
     for item in decisions.get("confidence", []):
-        path = _path(store, item["folder"], item["id"])
-        if not os.path.exists(path):
-            problems.append(f"{item['id']}: cannot score, no such entry")
-            continue
-        meta, body = entry.load(path)
-        score = dict(meta.get("confidence") or {"used": 0, "helped": 0})
-        score["used"] = score.get("used", 0) + item.get("used", 0)
-        score["helped"] = score.get("helped", 0) + item.get("helped", 0)
-        if item.get("helped"):
-            score["last_confirmed"] = item.get("date", score.get("last_confirmed"))
-        writes.append((path, dict(meta, confidence=score), body, "scored"))
+        path, slot = current(item["folder"], item["id"], "score")
+        if slot:
+            score = dict(slot[0].get("confidence") or {"used": 0, "helped": 0})
+            score["used"] = score.get("used", 0) + item.get("used", 0)
+            score["helped"] = score.get("helped", 0) + item.get("helped", 0)
+            if item.get("helped"):
+                score["last_confirmed"] = item.get("date", score.get("last_confirmed"))
+            slot[0] = dict(slot[0], confidence=score)
+            slot[2].append("scored")
+    writes = []
+    for path, (meta, body, actions) in pending.items():
+        problems += [f"{meta.get('id')}: {p}" for p in entry.validate(meta, body)]
+        writes.append((path, meta, body, actions[0]))  # reported under its first action
     if problems:
         raise entry.EntryError("nothing written:\n  " + "\n  ".join(problems))
     return writes

@@ -4,7 +4,8 @@ Run it on a COPY of `.harness/knowledge/`, never the live one: it rewrites the f
 
   - every Constraint bullet  -> lessons/<id>.md  ("constraint": true, "order" = its position,
                                 body = the bullet verbatim)
-  - "## Repository class"    -> repository.md, verbatim
+  - every other "## " section -> repository.md, verbatim with its heading (Repository class,
+                                Toolchain, commands … — nothing is dropped)
   - "## Reference index"     -> a frontmatter ("summary", "read_when") on each reference topic
   - then PROJECT.md is regenerated, and the old one is kept as PROJECT.before.md for `compare`.
 
@@ -58,6 +59,21 @@ def section(text, heading):
     return "\n".join(lines).strip()
 
 
+OWNED = re.compile(r"^## (Constraints\b|Reference index\b|Knowledge index\b)")
+
+
+def other_sections(text):
+    """Every '## ' section the entries do not own — Repository class, Toolchain, commands, anything —
+    verbatim with its heading, in order. Nothing a hand-written PROJECT.md held is dropped."""
+    kept, inside = [], False
+    for line in text.replace("\r\n", "\n").split("\n"):
+        if line.startswith("## "):
+            inside = not OWNED.match(line)
+        if inside:
+            kept.append(line)
+    return "\n".join(kept).strip()
+
+
 def convert(knowledge_dir):
     """Rewrite the folder into entries; return (lessons written, reference topics annotated)."""
     source = os.path.join(knowledge_dir, "PROJECT.md")
@@ -77,7 +93,7 @@ def convert(knowledge_dir):
                 "sources": [{"note": "converted from the hand-written PROJECT.md (plan P1)"}]}
         entry.write(os.path.join(knowledge_dir, "lessons", identifier + ".md"), meta, bullet)
 
-    repository = section(original, "Repository class")
+    repository = other_sections(original)
     if repository:
         with open(os.path.join(knowledge_dir, "repository.md"), "w", encoding="utf-8",
                   newline="\n") as handle:
