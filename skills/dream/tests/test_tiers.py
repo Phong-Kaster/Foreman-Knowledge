@@ -48,3 +48,12 @@ def test_the_repository_report_lives_in_the_repository_in_three_parts(tmp_path):
     organisation = text.index("## For the organisation")
     foreman = text.index("## For Foreman")
     assert written < text.index("kanso-lesson") < organisation < foreman
+
+
+def test_the_report_names_why_each_task_needed_a_second_attempt(tmp_path):
+    decisions = {"report": {"retry_causes": [
+        {"task": "T-002", "cause": "not_delivered", "entry": "kdoc-author-tag-on-every-function",
+         "why": "Reviewer blocked on missing @author"}]}}
+    text = apply.apply(str(tmp_path), decisions, "Proving Ground", date="2026-11-13")
+    assert "## Why tasks needed a second attempt" in text
+    assert "- T-002: not_delivered (kdoc-author-tag-on-every-function) — Reviewer blocked on missing @author" in text

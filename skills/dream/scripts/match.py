@@ -77,11 +77,12 @@ def _candidates(knowledge_dir, org_dir):
             yield f".harness/org/entries/{rel}", meta
 
 
-def recall(knowledge_dir, org_dir=None, paths=(), error=""):
-    """[(path, meta, reasons)] for every accepted, non-constraint entry that applies."""
+def recall(knowledge_dir, org_dir=None, paths=(), error="", include_constraints=False):
+    """[(path, meta, reasons)] for every accepted entry that applies; Constraints only when asked
+    (the Brief already carries them verbatim, ADR-016; a check may still belong to one)."""
     found = []
     for rel, meta in _candidates(knowledge_dir, org_dir):
-        if meta["status"] != "accepted" or meta.get("constraint"):
+        if meta["status"] != "accepted" or (meta.get("constraint") and not include_constraints):
             continue
         reasons = matches(meta, paths, error)
         if reasons:

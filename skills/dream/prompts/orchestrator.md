@@ -28,6 +28,12 @@ never with an editor, never by hand.
 - Write each Lesson as "**Never** X, because Y; instead Z." Keep bodies short. Every entry needs a
   `when` with at least one real trigger: the exact error text, a path glob, or a kind of task.
 
+## Retries
+
+Merge the analysts' `retries` (one per task) into the report's `retry_causes`, and act on them:
+`missing` → the entry that would have covered it; `not_delivered` → a Foreman suggestion naming the
+entry the Brief lacked; `ignored` twice for one entry → give that entry a `check` if one fits.
+
 ## Write
 
 A `decisions.json` for `apply.py`:

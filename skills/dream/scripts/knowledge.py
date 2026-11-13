@@ -1,4 +1,4 @@
-"""The port: the only three commands Foreman uses to reach Knowledge (Foreman ADR-051).
+"""The port: the only commands Foreman uses to reach Knowledge (Foreman ADR-051).
 
 Foreman never reads or writes the entry format itself. It calls these commands, and everything
 behind them — the schema, the folders, PROJECT.md's layout, how triggers match — can change without
@@ -18,13 +18,22 @@ Foreman changing, as long as the three commands keep their meaning.
         written if it is invalid, and the reason is printed), put in the folder its kind names, a
         new Constraint placed last, PROJECT.md regenerated. Exit 1 when refused.
 
-Exit 0 on success, 1 when a draft is refused, 2 on a usage error.
+    python -I knowledge.py check <knowledge_dir> [--org <dir>] [--repo <root>]
+        Runs the check of every accepted entry that names one ("check": "trailing_lambda") and whose
+        `when.paths` match a file changed since HEAD, on the lines added since HEAD only (a new file
+        counts whole). Prints `path:line: [entry-id] message`; exit 1 when anything is broken. The
+        Worker's compile wrapper runs it, so a learned rule fails before the Reviewer sees the code.
+
+Exit 0 on success, 1 when a draft is refused or a check fails, 2 on a usage error.
 """
 import argparse
 import os
+import re
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import checks  # noqa: E402
 import entry  # noqa: E402
 import match  # noqa: E402
 import project  # noqa: E402
@@ -77,6 +86,56 @@ def add(knowledge_dir, draft_path):
     return path, "updated" if exists else "added"
 
 
+def _git(repo, *args):
+    out = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, encoding="utf-8",
+                         errors="replace", timeout=60)
+    return out.stdout if out.returncode == 0 else ""
+
+
+def added_lines(repo):
+    """{path: set of line numbers added since HEAD}, a new file counting whole. Only these are checked:
+    old code a Worker merely touched is not its task (Kanso's main holds 585 trailing lambdas)."""
+    added = {}
+    current = None
+    for line in _git(repo, "diff", "-U0", "--no-color", "HEAD").split("\n"):
+        if line.startswith("+++ "):
+            current = None if line.endswith("/dev/null") else line[6:] if line.startswith("+++ b/") else None
+            if current:
+                added.setdefault(current, set())
+        elif line.startswith("@@") and current:
+            hunk = re.search(r"\+(\d+)(?:,(\d+))?", line)
+            start, count = int(hunk.group(1)), int(hunk.group(2) or 1)
+            added[current].update(range(start, start + count))
+    for path in _git(repo, "ls-files", "--others", "--exclude-standard").split("\n"):
+        if path.strip():
+            added[path.strip()] = None  # a new file: every line
+    return added
+
+
+def check(knowledge_dir, org_dir=None, repo="."):
+    """[(path, line, entry id, message)] for every rule-with-a-check broken in a line added since HEAD."""
+    changed = added_lines(repo)
+    if not changed:
+        return []
+    violations = []
+    paths = list(changed)
+    for _, meta, reasons in match.recall(knowledge_dir, org_dir, paths, "", include_constraints=True):
+        rule = checks.CHECKS.get(meta.get("check") or "")
+        if not rule:
+            continue
+        for path in paths:
+            if not any(match.glob_regex(p).match(path) for p in (meta.get("when") or {}).get("paths") or []):
+                continue
+            full = os.path.join(repo, path)
+            if not os.path.isfile(full):
+                continue
+            for line, message in rule(path, entry.read_text(full)):
+                lines = changed[path]
+                if lines is None or line in lines:
+                    violations.append((path, line, meta["id"], message))
+    return sorted(set(violations))
+
+
 def main(argv):
     parser = argparse.ArgumentParser(prog="knowledge.py", description="Foreman's port to Knowledge.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -90,6 +149,10 @@ def main(argv):
     three = commands.add_parser("add")
     three.add_argument("knowledge_dir")
     three.add_argument("draft")
+    four = commands.add_parser("check")
+    four.add_argument("knowledge_dir")
+    four.add_argument("--org")
+    four.add_argument("--repo", default=".")
     try:
         args = parser.parse_args(argv[1:])
     except SystemExit as stop:
@@ -110,6 +173,14 @@ def main(argv):
         if not found:
             print("(no entry matches this task's files or error)")
         return 0
+    if args.command == "check":
+        violations = check(args.knowledge_dir, args.org, args.repo)
+        for rel, line, ident, message in violations:
+            print(f"{rel}:{line}: [{ident}] {message}")
+        if violations:
+            print(f"{len(violations)} violation(s) in lines you added: fix them, then run the compile "
+                  "check again. Each one is a rule this repository or the organisation already learned.")
+        return 1 if violations else 0
     try:
         path, action = add(args.knowledge_dir, args.draft)
     except entry.EntryError as error:

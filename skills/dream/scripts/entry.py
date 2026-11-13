@@ -165,6 +165,12 @@ def validate(meta, body):
         problems += organisation_problems(meta, body)
     elif meta.get("kind") == "solution" and not meta.get("commits"):
         problems.append("a solution needs 'commits': only merged work teaches (ADR-050)")
+    if "check" in meta:
+        import checks  # local: checks never imports entry
+        if meta["check"] not in checks.CHECKS:
+            problems.append(f"'check' {meta['check']!r} is not one of {', '.join(sorted(checks.CHECKS))}")
+        if not (meta.get("when") or {}).get("paths"):
+            problems.append("an entry with a 'check' needs 'when.paths': the files the check runs on")
     if meta.get("status") == "retired" and not meta.get("retired_because"):
         problems.append("a retired entry needs 'retired_because'")
     for key in ("sources", "commits", "cites"):
