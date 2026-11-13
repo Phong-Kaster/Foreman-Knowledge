@@ -78,3 +78,9 @@ def test_add_refuses_a_hand_written_project_md_and_leaves_it_alone(tmp_path):
     assert knowledge.main(["knowledge.py", "add", str(tmp_path), str(draft)]) == 1
     assert (tmp_path / "PROJECT.md").read_text(encoding="utf-8") == HAND_WRITTEN
     assert not (tmp_path / "lessons").exists()
+
+
+def test_a_windows_1252_project_md_is_read_not_crashed_on(tmp_path):
+    # Foreman-Proving-Ground's PROJECT.md, 2026-11-13: an em dash written as byte 0x97 by PowerShell 5.1.
+    (tmp_path / "PROJECT.md").write_bytes(b"## Constraints\n\n- **Never** do X \x97 because Y.\n")
+    assert knowledge.constraints(str(tmp_path)) == ["**Never** do X \u2014 because Y."]

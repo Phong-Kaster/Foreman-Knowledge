@@ -24,6 +24,7 @@ WORDS = re.compile(r"[a-z0-9]+")
 STOP = {"a", "an", "the", "to", "of", "in", "on", "or", "and", "any", "anything", "it", "is", "be",
         "never", "always", "do", "not", "from", "for", "with", "by", "at", "as", "that", "this"}
 REFERENCE_LINE = re.compile(r"^- `reference/([^`]+)` — (.*?)(?: — read when (.*))?$")
+REFERENCE_ROW = re.compile(r"^\|\s*`reference/([^`]+)`\s*\|\s*(.*?)\s*\|\s*(?:(.*?)\s*)?\|$")
 
 
 def slug(text, taken):
@@ -77,8 +78,7 @@ def other_sections(text):
 def convert(knowledge_dir):
     """Rewrite the folder into entries; return (lessons written, reference topics annotated)."""
     source = os.path.join(knowledge_dir, "PROJECT.md")
-    with open(source, encoding="utf-8") as handle:
-        original = handle.read()
+    original = entry.read_text(source)
     with open(os.path.join(knowledge_dir, "PROJECT.before.md"), "w", encoding="utf-8",
               newline="\n") as handle:
         handle.write(original)
@@ -101,12 +101,13 @@ def convert(knowledge_dir):
 
     annotated = 0
     for line in section(original, "Reference index").split("\n"):
-        match = REFERENCE_LINE.match(line.strip())
+        # Two shapes in the field: Kanso's list ("- `reference/x.md` — covers — read when …") and
+        # Foreman-Proving-Ground's table ("| `reference/x.md` | covers | read when |").
+        match = REFERENCE_LINE.match(line.strip()) or REFERENCE_ROW.match(line.strip())
         topic = match and os.path.join(knowledge_dir, "reference", match.group(1))
         if not topic or not os.path.isfile(topic):
             continue
-        with open(topic, encoding="utf-8") as handle:
-            text = handle.read()
+        text = entry.read_text(topic)
         try:
             _, body = entry.parse(text)  # already has a frontmatter: replace it
         except entry.EntryError:

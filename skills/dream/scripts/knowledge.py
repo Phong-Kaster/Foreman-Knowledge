@@ -42,8 +42,7 @@ def constraints(knowledge_dir):
         path = os.path.join(knowledge_dir, "PROJECT.md")
         if not os.path.isfile(path):
             return []
-        with open(path, encoding="utf-8") as handle:
-            return project.constraints_in(handle.read())
+        return project.constraints_in(entry.read_text(path))
     lessons = os.path.join(knowledge_dir, "lessons")
     found = entry.load_all(lessons) if os.path.isdir(lessons) else []
     chosen = [(meta["order"], meta["id"], body) for _, meta, body in found
@@ -53,8 +52,7 @@ def constraints(knowledge_dir):
 
 def add(knowledge_dir, draft_path):
     """File a draft entry; return (path, action). Raise EntryError, writing nothing, if invalid."""
-    with open(draft_path, encoding="utf-8") as handle:
-        meta, body = entry.parse(handle.read())
+    meta, body = entry.parse(entry.read_text(draft_path))
     folder = FOLDER_OF.get(meta.get("kind"))
     if not folder:
         raise entry.EntryError(f"{draft_path}: 'kind' must be one of {', '.join(FOLDER_OF)}")
