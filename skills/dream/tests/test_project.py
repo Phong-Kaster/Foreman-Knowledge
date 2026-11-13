@@ -1,0 +1,100 @@
+"""convert.py + project.py: a hand-written PROJECT.md becomes entries, and the regenerated file
+carries exactly the same Constraints in the same order (plan P1's acceptance check)."""
+import os
+
+import convert
+import entry
+import project
+
+# The shape of Kanso's PROJECT.md on 2026-11-13: Constraints split in two sections, a Repository
+# class, a Reference index between them, multi-clause bullets with backticks and bold.
+HAND_WRITTEN = """# PROJECT KNOWLEDGE
+
+## Constraints
+
+- **Never** add INTERNET or ACCESS_NETWORK_STATE to the app or leave one merged in, because the PRD says the app has no network; use `tools:node="remove"` — evidence: DoD 23.
+- **Never** use `androidx.compose.material.` (Material 2) in `app`.
+
+- **Never** drop `ndkVersion = "27.0.12077973"` from `app/build.gradle.kts` and `opencv/build.gradle`: AGP 9.4.1's default NDK is 28.2.13676358.
+
+## Repository class
+
+Product (real users rely on it; one initial skeleton long gone).
+
+## Reference index
+
+One line per topic under `.harness/knowledge/reference/`; open a topic only when your task touches it.
+
+- `reference/run7-facts.md` — Run 7 facts: bootstrap, where photos live — read when touching: Run 7 work (tabs, tool screens).
+- `reference/api-digest-1.md` — API digest part 1 (sections Opt, A, B, C) — read when a task calls those Material3 APIs.
+
+## Constraints (continued)
+
+- **Never** put a `horizontalScroll` Row, un-weighted, beside another control in one Row: it takes all the width (Curves' Reset vanished, D-004). Give it `weight(1f)` or its own row.
+"""
+
+
+def make(tmp_path):
+    knowledge = os.path.join(tmp_path, "knowledge")
+    os.makedirs(os.path.join(knowledge, "reference"))
+    with open(os.path.join(knowledge, "PROJECT.md"), "w", encoding="utf-8") as handle:
+        handle.write(HAND_WRITTEN)
+    for name in ("run7-facts.md", "api-digest-1.md"):
+        with open(os.path.join(knowledge, "reference", name), "w", encoding="utf-8") as handle:
+            handle.write("# Facts\n\nbody\n")
+    return knowledge
+
+
+def test_constraints_are_read_across_both_sections_in_order():
+    bullets = project.constraints_in(HAND_WRITTEN)
+    assert len(bullets) == 4
+    assert bullets[0].startswith("**Never** add INTERNET")
+    assert bullets[3].startswith("**Never** put a `horizontalScroll`")
+
+
+def test_conversion_keeps_every_constraint_verbatim_and_in_order(tmp_path):
+    knowledge = make(tmp_path)
+    lessons, topics = convert.convert(knowledge)
+    assert (lessons, topics) == (4, 2)
+    with open(os.path.join(knowledge, "PROJECT.md"), encoding="utf-8") as handle:
+        regenerated = handle.read()
+    assert project.compare(HAND_WRITTEN, regenerated) == []
+
+
+def test_every_converted_lesson_is_a_valid_constraint(tmp_path):
+    knowledge = make(tmp_path)
+    convert.convert(knowledge)
+    loaded = entry.load_all(os.path.join(knowledge, "lessons"))
+    assert [meta["order"] for _, meta, _ in sorted(loaded, key=lambda x: x[1]["order"])] == [1, 2, 3, 4]
+    assert all(meta["constraint"] and meta["kind"] == "lesson" for _, meta, _ in loaded)
+
+
+def test_the_reference_index_and_repository_class_survive_word_for_word(tmp_path):
+    knowledge = make(tmp_path)
+    convert.convert(knowledge)
+    with open(os.path.join(knowledge, "PROJECT.md"), encoding="utf-8") as handle:
+        regenerated = handle.read()
+    assert "- `reference/run7-facts.md` — Run 7 facts: bootstrap, where photos live — read when " \
+           "touching: Run 7 work (tabs, tool screens)." in regenerated
+    assert "- `reference/api-digest-1.md` — API digest part 1 (sections Opt, A, B, C) — read when " \
+           "a task calls those Material3 APIs." in regenerated
+    assert "Product (real users rely on it; one initial skeleton long gone)." in regenerated
+
+
+def test_a_changed_constraint_is_reported(tmp_path):
+    changed = HAND_WRITTEN.replace("(Material 2)", "(Material Two)")
+    assert project.compare(HAND_WRITTEN, changed) and project.compare(HAND_WRITTEN, changed)[0].startswith(
+        "constraint 2 differs")
+
+
+def test_only_accepted_entries_reach_project_md(tmp_path):
+    knowledge = os.path.join(tmp_path, "knowledge")
+    base = {"kind": "lesson", "tier": "repository", "summary": "s", "author": "dreaming",
+            "when": {"tasks": ["add an editing tool"]}}
+    entry.write(os.path.join(knowledge, "lessons", "kept.md"), dict(base, id="kept", status="accepted"), "b")
+    entry.write(os.path.join(knowledge, "lessons", "gone.md"),
+                dict(base, id="gone", status="retired", retired_because="cited file deleted"), "b")
+    text = project.render(knowledge)
+    assert "lessons/kept.md" in text
+    assert "lessons/gone.md" not in text
+    assert "when tasks: add an editing tool" in text
