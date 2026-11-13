@@ -1,0 +1,71 @@
+"""knowledge.py: the three commands Foreman relies on keep their meaning (Foreman ADR-051)."""
+import os
+
+import entry
+import knowledge
+
+HAND_WRITTEN = "# PROJECT KNOWLEDGE\n\n## Constraints\n\n- **Never** one.\n- **Never** two.\n\n## Reference index\n"
+DRAFT = """---
+{"id": "enum-when", "kind": "lesson", "tier": "repository", "status": "accepted",
+ "summary": "Adding an enum value breaks every when", "when": {"errors": ["must be exhaustive"]},
+ "author": "engine"}
+---
+**Never** add an enum value without its `when` branches.
+"""
+
+
+def test_constraints_of_an_unconverted_repository_come_from_project_md(tmp_path):
+    (tmp_path / "PROJECT.md").write_text(HAND_WRITTEN, encoding="utf-8")
+    assert knowledge.constraints(str(tmp_path)) == ["**Never** one.", "**Never** two."]
+
+
+def test_constraints_of_a_converted_repository_come_from_lessons_in_order(tmp_path):
+    for order, ident in ((2, "b"), (1, "a")):
+        entry.write(str(tmp_path / "lessons" / f"{ident}.md"),
+                    {"id": ident, "kind": "lesson", "tier": "repository", "status": "accepted",
+                     "summary": ident, "constraint": True, "order": order, "author": "engine"},
+                    f"**Never** {ident}.")
+    assert knowledge.constraints(str(tmp_path)) == ["**Never** a.", "**Never** b."]
+
+
+def test_add_files_a_draft_and_regenerates_project_md(tmp_path):
+    draft = tmp_path / "draft.md"
+    draft.write_text(DRAFT, encoding="utf-8")
+    store = tmp_path / "k"
+    assert knowledge.main(["knowledge.py", "add", str(store), str(draft)]) == 0
+    assert (store / "lessons" / "enum-when.md").exists()
+    assert "lessons/enum-when.md" in (store / "PROJECT.md").read_text(encoding="utf-8")
+
+
+def test_add_refuses_an_invalid_draft_and_writes_nothing(tmp_path, capsys):
+    draft = tmp_path / "draft.md"
+    draft.write_text(DRAFT.replace('"when": {"errors": ["must be exhaustive"]},', ""), encoding="utf-8")
+    store = tmp_path / "k"
+    assert knowledge.main(["knowledge.py", "add", str(store), str(draft)]) == 1
+    assert "REFUSED" in capsys.readouterr().out
+    assert not store.exists()
+
+
+def test_add_refuses_organisation_knowledge(tmp_path):
+    draft = tmp_path / "draft.md"
+    draft.write_text(DRAFT.replace('"tier": "repository"', '"tier": "organisation"'), encoding="utf-8")
+    assert knowledge.main(["knowledge.py", "add", str(tmp_path / "k"), str(draft)]) == 1
+
+
+def test_a_new_constraint_goes_last(tmp_path):
+    store = tmp_path / "k"
+    entry.write(str(store / "lessons" / "first.md"),
+                {"id": "first", "kind": "lesson", "tier": "repository", "status": "accepted",
+                 "summary": "first", "constraint": True, "order": 7, "author": "engine"}, "**Never** first.")
+    draft = tmp_path / "draft.md"
+    draft.write_text(DRAFT.replace('"author": "engine"', '"author": "engine", "constraint": true'),
+                     encoding="utf-8")
+    knowledge.add(str(store), str(draft))
+    assert knowledge.constraints(str(store)) == ["**Never** first.",
+                                                 "**Never** add an enum value without its `when` branches."]
+
+
+def test_recall_and_usage_errors(tmp_path, capsys):
+    assert knowledge.main(["knowledge.py", "recall", str(tmp_path), "--paths", "a.kt"]) == 0
+    assert "no entry matches" in capsys.readouterr().out
+    assert knowledge.main(["knowledge.py", "nonsense"]) == 2
