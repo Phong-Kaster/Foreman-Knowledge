@@ -118,3 +118,8 @@ def test_the_command_line_writes_an_index_and_one_file_per_session(tmp_path):
     index = digest.run(str(repo), str(out), since="", limit=20, projects=str(tmp_path / "projects"))
     assert index["digested"] == 1 and index["watermark"].startswith("2026-11-")
     assert (out / "3df0a5cb.json").exists() and (out / "index.json").exists()
+
+
+def test_an_error_sample_that_carries_a_file_dump_is_cut():
+    clusters = digest._cluster([(None, "Exit code N", "Exit code 1\n" + "PROJECT.md text " * 2000, "u")])
+    assert len(clusters[0]["sample"]) == digest.SAMPLE_MAX

@@ -16,6 +16,9 @@ STATUSES = ("proposed", "accepted", "retired")
 AUTHORS = ("dreaming", "engine", "human")
 TRIGGERS = ("errors", "paths", "tasks")
 ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+# 'com/phongkaster/kanso/': one app's source path. Only the slash form: a dotted name such as
+# 'com.google.android.material' is a library a stack lesson may rightly name.
+REPOSITORY_PACKAGE = re.compile(r"\b(com|org|io|net|dev|app)/[a-z0-9_]+/[a-z0-9_]+/")
 SUMMARY_MAX = 200
 BODY_MAX = 4096
 FENCE = "---"
@@ -48,6 +51,30 @@ def dump(meta, body):
     ordered = {key: meta[key] for key in order if key in meta}
     ordered.update({key: value for key, value in meta.items() if key not in ordered})
     return f"{FENCE}\n{json.dumps(ordered, indent=2, ensure_ascii=False)}\n{FENCE}\n{body.strip()}\n"
+
+
+def organisation_problems(meta, body):
+    """Why an organisation entry is really about one repository; an empty list means it is not.
+
+    The test (ADR-050): moved to another app without changing a word, is it still true? A script can
+    check the mechanical half of it — an organisation entry cites no line of any repository, names no
+    repository's commits, matches files only through generic globs ('**/…', '*…'), and names no
+    repository's source path (the 'com/<owner>/<app>/' part).
+    """
+    problems = []
+    if meta.get("cites"):
+        problems.append("an organisation entry cites no repository's file:line; that evidence stays "
+                        "in the repository's own entry")
+    if meta.get("commits"):
+        problems.append("an organisation entry names no repository's commits")
+    for path in (meta.get("when") or {}).get("paths") or []:
+        if isinstance(path, str) and not path.startswith(("**", "*")):
+            problems.append(f"organisation path {path!r} is one repository's path; use a generic glob "
+                            "such as '**/ui/**/*.kt'")
+    text = json.dumps(meta.get("when") or {}) + body
+    if REPOSITORY_PACKAGE.search(text):
+        problems.append("an organisation entry names a repository's source path; rewrite it without it")
+    return problems
 
 
 def validate(meta, body):
@@ -96,7 +123,9 @@ def validate(meta, body):
         elif not any(lists) and constraint is not True:
             problems.append("'when' needs at least one non-empty trigger")
 
-    if meta.get("kind") == "solution" and not meta.get("commits"):
+    if meta.get("tier") == "organisation":
+        problems += organisation_problems(meta, body)
+    elif meta.get("kind") == "solution" and not meta.get("commits"):
         problems.append("a solution needs 'commits': only merged work teaches (ADR-050)")
     if meta.get("status") == "retired" and not meta.get("retired_because"):
         problems.append("a retired entry needs 'retired_because'")

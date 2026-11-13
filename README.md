@@ -24,7 +24,7 @@ and [the dreaming plan](https://github.com/Phong-Kaster/Foreman/blob/main/docs/p
 schema/knowledge-entry.md     the Knowledge Entry format — the source of truth Foreman reads
 entries/<area>/<id>.md        Organisation Knowledge, one entry per file
 DREAMING.md                   the Steering File: what Dreaming cares about, what it ignores (owner-only)
-dreaming/                     reports: baselines, organisation passes
+dreaming/                     reports of /dream org only — a repository's pass report stays in that repository
 skills/dream/scripts/         Python 3, standard library only, no network, no model
 skills/dream/tests/           pytest; fixtures are real transcript lines copied verbatim
 ```
