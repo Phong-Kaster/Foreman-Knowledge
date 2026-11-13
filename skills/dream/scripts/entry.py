@@ -5,6 +5,7 @@ through `write()`, which refuses an entry that breaks the schema, so a malformed
 
     python -I entry.py validate <dir>     # validate every *.md under <dir>; exit 1 on any error
 """
+import codecs
 import json
 import os
 import re
@@ -25,18 +26,40 @@ FENCE = "---"
 
 
 def read_text(path):
-    """A Markdown file the engine or a person wrote: UTF-8, else Windows-1252.
+    """A Markdown file the engine or a person wrote: UTF-8, with any byte that is not UTF-8 read as
+    Windows-1252 — byte by byte, never the whole file.
 
-    Found on Foreman-Proving-Ground, 2026-11-13: its PROJECT.md held byte 0x97 (an em dash in
-    Windows-1252), written by PowerShell 5.1, whose Set-Content defaults to the ANSI code page. Read as
-    UTF-8 alone it crashed the port. Everything this package writes is UTF-8.
+    Found on Foreman-Proving-Ground, 2026-11-13: its PROJECT.md was UTF-8 with one stray byte 0x97
+    (an em dash in Windows-1252, written by PowerShell 5.1, whose Set-Content defaults to the ANSI
+    code page). UTF-8 alone crashed the port; reading the whole file as Windows-1252 instead turned its
+    real UTF-8 dashes into 'â€”' and that mojibake was committed. Everything this package writes is UTF-8.
     """
     with open(path, "rb") as handle:
         data = handle.read()
-    try:
-        return data.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        return data.decode("cp1252", errors="replace")
+    if data.startswith(b"\xef\xbb\xbf"):
+        data = data[3:]
+    return data.decode("utf-8", errors=_CP1252_FALLBACK)
+
+
+def _cp1252_bytes(error):
+    bad = error.object[error.start:error.end]
+    return bad.decode("cp1252", errors="replace"), error.end
+
+
+_CP1252_FALLBACK = "foreman-cp1252-fallback"
+codecs.register_error(_CP1252_FALLBACK, _cp1252_bytes)
+
+
+def repair_mojibake(text):
+    """Undo UTF-8 that was read as Windows-1252 ('â€”' -> '—'), line by line, only where it round-trips."""
+    out = []
+    for line in text.split("\n"):
+        try:
+            fixed = line.encode("cp1252").decode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            fixed = line
+        out.append(fixed)
+    return "\n".join(out)
 
 
 class EntryError(ValueError):
