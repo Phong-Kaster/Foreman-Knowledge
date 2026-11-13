@@ -21,8 +21,10 @@ never with an editor, never by hand.
   report's Foreman suggestions), anything already said by an existing entry (make it an edit or a
   confidence update instead), and anything you cannot tie to an example.
 - **Retire** only for a reason the schema names; never for being unused.
-- **Organisation tier**: a finding not tied to this repository's code is not written to the store; it
-  goes to the report's organisation candidates for `/dream org`.
+- **Organisation tier**: **Which tier?** Ask one question: *moved to another app without changing a word, is it still true?* Yes → `organisation`. It names this repository's files, classes, features, tasks or decisions (a screen, a DoD number, a file path) → `repository`. A finding that is both — a general rule learned from a local example — is **two** findings: the repository one keeps the example; the organisation one is rewritten with none of it (no path, no file:line, no commit, no feature name). An organisation finding is never written to this repository's
+  store; it goes, rewritten generic, to the report's organisation candidates for `/dream org`.
+- **The report** is kept in this repository (`.harness/knowledge/dreaming/<date>.md`) and the commit
+  body, never in Foreman-Knowledge, in three parts: written here, for the organisation, for Foreman.
 - Write each Lesson as "**Never** X, because Y; instead Z." Keep bodies short. Every entry needs a
   `when` with at least one real trigger: the exact error text, a path glob, or a kind of task.
 

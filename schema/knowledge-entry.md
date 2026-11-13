@@ -47,11 +47,20 @@ because the build stops at the first non-exhaustive `when`; instead grep the enu
 | `constraint` | lessons only | `true` | injected verbatim into every Worker Brief (Foreman ADR-016); needs no `when` |
 | `order` | constraints only | integer | position in the generated Constraints block |
 | `sources` | no | list of objects (`session`, `agent`, `uuid`, or `note`) | the transcripts or documents behind it |
-| `commits` | solutions: yes | list of SHAs | the merged commits a Solution was learned from (ADR-050: only merged work teaches) |
+| `commits` | repository solutions: yes; organisation: never | list of SHAs | the merged commits a Solution was learned from (ADR-050: only merged work teaches) |
 | `evidence` | no | object of counts and dates | how often and where it was met — strength, never a gate |
 | `confidence` | no | `used`, `helped`, `last_confirmed` | computed by Dreaming from the transcripts |
-| `cites` | no | list of `path:line` | checked at HEAD every pass; a citation that is gone retires the entry |
+| `cites` | repository only | list of `path:line` | checked at HEAD every pass; a citation that is gone retires the entry |
 | `retired_because` | when `retired` | string | why it was retired, with its evidence |
+
+## The two tiers
+
+**Which tier?** Ask one question: *moved to another app without changing a word, is it still true?* Yes → `organisation`. It names this repository's files, classes, features, tasks or decisions (a screen, a DoD number, a file path) → `repository`. A finding that is both — a general rule learned from a local example — is **two** findings: the repository one keeps the example; the organisation one is rewritten with none of it (no path, no file:line, no commit, no feature name).
+
+`entry.py` enforces the mechanical half: an `organisation` entry has no `cites` and no `commits`,
+its `when.paths` are generic globs (starting `**` or `*`), and it names no repository's source path
+(`com/<owner>/<app>/`). A library's dotted name (`com.google.android.material`) is allowed. An
+organisation Solution needs no `commits`; its evidence is the repository entries in `sources`.
 
 ## Body
 

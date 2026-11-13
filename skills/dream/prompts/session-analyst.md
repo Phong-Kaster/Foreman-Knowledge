@@ -65,5 +65,7 @@ Only this JSON, nothing before or after it:
 Before you finish, check the file parses: `python -I -c "import json,sys; json.load(open(sys.argv[1], encoding='utf-8'))" <file>`.
 The first pass lost an answer to an unescaped backslash copied from a shell command.
 
-`tier` is `organisation` only when the finding is not tied to this repository's code (a stack fact,
-a coding habit) — the orchestrator proposes those to Foreman-Knowledge.
+**Which tier?** Ask one question: *moved to another app without changing a word, is it still true?* Yes → `organisation`. It names this repository's files, classes, features, tasks or decisions (a screen, a DoD number, a file path) → `repository`. A finding that is both — a general rule learned from a local example — is **two** findings: the repository one keeps the example; the organisation one is rewritten with none of it (no path, no file:line, no commit, no feature name).
+
+The orchestrator proposes organisation findings to Foreman-Knowledge; `entry.py` refuses an
+organisation entry that still carries a repository's path, citation or commit.

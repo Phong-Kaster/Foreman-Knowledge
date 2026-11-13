@@ -1,12 +1,13 @@
 """Apply an orchestrator's decisions to a store: the only way a Dreaming Pass writes (ADR-050).
 
 Everything is validated first; if one entry is invalid, nothing is written. Then the entries are
-written, retired or re-scored, PROJECT.md is regenerated, and a Markdown report is printed for the
-pass's commit body.
+written, retired or re-scored, PROJECT.md is regenerated, and the report is kept in the repository at
+`<knowledge_dir>/dreaming/<date>.md` and printed for the pass's commit body.
 
-    python -I apply.py <knowledge_dir> <decisions.json> [--report <file.md>]
+    python -I apply.py <knowledge_dir> <decisions.json> [--repository Kanso]
 """
 import argparse
+import datetime
 import json
 import os
 import sys
@@ -59,8 +60,12 @@ def plan(store, decisions):
     return writes
 
 
-def report(writes, decisions):
-    lines = ["Dreaming Pass", "-------------", ""]
+def report(writes, decisions, repository="this repository"):
+    """The pass report, in three parts a reader cannot confuse (ADR-050):
+    what was written to this repository; what is proposed to the organisation; what is about Foreman.
+    """
+    lines = [f"Dreaming Pass — {repository}", "=" * (len(repository) + 16), ""]
+    lines += [f"## Written to {repository} (true only here)", ""]
     for action in ("added", "updated", "retired", "scored"):
         done = [meta for _, meta, _, act in writes if act == action]
         if done:
@@ -70,11 +75,12 @@ def report(writes, decisions):
                 lines.append(f"- {meta['kind']} {meta['id']}: {why}")
             lines.append("")
     extra = decisions.get("report", {})
-    for key, title in (("organisation_candidates", "Organisation candidates (for /dream org)"),
-                       ("foreman_suggestions", "Foreman suggestions (not Knowledge)"),
-                       ("dropped", "Dropped")):
+    for key, title in (("organisation_candidates",
+                        "## For the organisation (candidates for /dream org — not written anywhere yet)"),
+                       ("foreman_suggestions", "## For Foreman (about the loop, not about the code)"),
+                       ("dropped", "## Dropped")):
         if extra.get(key):
-            lines.append(f"{title} ({len(extra[key])}):")
+            lines += [title, ""]
             for item in extra[key]:
                 text = item if isinstance(item, str) else (item.get("summary") or item.get("what")
                                                               or f"{item.get('entry')}: {item.get('why')}")
@@ -83,30 +89,34 @@ def report(writes, decisions):
     return "\n".join(lines).rstrip() + "\n"
 
 
-def apply(store, decisions):
+def apply(store, decisions, repository="this repository", date=None):
+    """Write the decisions, regenerate PROJECT.md, and keep the report in the repository's own
+    `dreaming/<date>.md` — a repository pass's report never goes to Foreman-Knowledge."""
     writes = plan(store, decisions)
     for path, meta, body, _ in writes:
         entry.write(path, meta, body)
     project.generate(store)
-    return report(writes, decisions)
+    text = report(writes, decisions, repository)
+    date = date or datetime.date.today().isoformat()
+    os.makedirs(os.path.join(store, "dreaming"), exist_ok=True)
+    with open(os.path.join(store, "dreaming", f"{date}.md"), "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+    return text
 
 
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("store")
     parser.add_argument("decisions")
-    parser.add_argument("--report")
+    parser.add_argument("--repository", default="this repository", help="name shown in the report")
     args = parser.parse_args(argv[1:])
     with open(args.decisions, encoding="utf-8") as handle:
         decisions = json.load(handle)
     try:
-        text = apply(args.store, decisions)
+        text = apply(args.store, decisions, args.repository)
     except entry.EntryError as error:
         print(error)
         return 1
-    if args.report:
-        with open(args.report, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(text)
     print(text)
     return 0
 
