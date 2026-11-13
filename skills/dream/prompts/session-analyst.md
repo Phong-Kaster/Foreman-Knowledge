@@ -34,6 +34,21 @@ decides. Prefer recall: list a candidate the orchestrator may drop rather than d
 Ignore what `DREAMING.md` says to ignore. A finding about Foreman's own mechanics (guards, refusals,
 the shell rule, file-size limits) goes in `foreman_suggestions`, not in `findings`.
 
+## Why a task needed a second attempt
+
+The goal Dreaming serves is more tasks right on the first attempt (ADR-050). For every task in your
+digests that a Worker took more than once (a "fix", "review fixes", "attempt 2" Worker, or a task the
+Reviewer or Verifier sent back), name the cause in `retries`:
+
+- `missing` — no entry in the store or in the organisation covered what went wrong.
+- `not_delivered` — an entry covered it, but the Worker's Brief did not carry it (look at the Brief:
+  the Worker's first message in the digest's subagent, its Constraints and its Recalled knowledge).
+- `ignored` — the Brief carried it and the Worker broke it anyway.
+- `new` — nothing could have known it: a first-time problem.
+
+This is the number that says which lever to pull next: `missing` is Dreaming's job, `not_delivered`
+is Foreman's, `ignored` asks for a check a script runs.
+
 ## Answer
 
 Only this JSON, nothing before or after it:
@@ -58,7 +73,15 @@ Only this JSON, nothing before or after it:
       "counts": {"errors": 0, "agents": 0, "sessions": 0}
     }
   ],
-  "foreman_suggestions": [{"what": "…", "examples": [{"session": "…", "uuid": "…"}], "count": 0}]
+  "foreman_suggestions": [{"what": "…", "examples": [{"session": "…", "uuid": "…"}], "count": 0}],
+  "retries": [
+    {
+      "task": "T-002",
+      "cause": "missing | not_delivered | ignored | new",
+      "entry": "the existing entry id that covered it, for not_delivered and ignored",
+      "why": "what the Reviewer or Verifier blocked on, and where you saw it"
+    }
+  ]
 }
 ```
 

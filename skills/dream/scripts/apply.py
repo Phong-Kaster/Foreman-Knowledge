@@ -93,12 +93,17 @@ def report(writes, decisions, repository="this repository"):
     for key, title in (("organisation_candidates",
                         "## For the organisation (candidates for /dream org — not written anywhere yet)"),
                        ("foreman_suggestions", "## For Foreman (about the loop, not about the code)"),
+                       ("retry_causes", "## Why tasks needed a second attempt"),
                        ("dropped", "## Dropped")):
         if extra.get(key):
             lines += [title, ""]
             for item in extra[key]:
-                text = item if isinstance(item, str) else (item.get("summary") or item.get("what")
-                                                              or f"{item.get('entry')}: {item.get('why')}")
+                if isinstance(item, str):
+                    text = item
+                elif "cause" in item:
+                    text = f"{item.get('task')}: {item['cause']}" + (f" ({item['entry']})" if item.get("entry") else "")                            + f" — {item.get('why', '')}"
+                else:
+                    text = item.get("summary") or item.get("what") or f"{item.get('entry')}: {item.get('why')}"
                 lines.append(f"- {text}")
             lines.append("")
     return "\n".join(lines).rstrip() + "\n"
