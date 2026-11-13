@@ -25,6 +25,7 @@ import sys
 
 SCHEMA = 1
 MAX_BYTES = 30_000
+SAMPLE_MAX = 600
 PATH = re.compile(r"[A-Za-z]:[\\/][^\s\]'\"`]*")
 NUM = re.compile(r"\d+")
 WRITE_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
@@ -251,7 +252,8 @@ def _cluster(errors_by_agent):
     for agent, key, text, uuid in errors_by_agent:
         count[key] += 1
         agents[key].add(agent or "main")
-        sample.setdefault(key, {"text": text, "uuid": uuid, "agent": agent})
+        # A failed command can print whole files; a sample longer than this is a dump, not an error.
+        sample.setdefault(key, {"text": text[:SAMPLE_MAX], "uuid": uuid, "agent": agent})
     clusters = []
     for key, n in count.most_common():
         first = sample[key]
