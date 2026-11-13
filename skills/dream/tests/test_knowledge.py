@@ -69,3 +69,12 @@ def test_recall_and_usage_errors(tmp_path, capsys):
     assert knowledge.main(["knowledge.py", "recall", str(tmp_path), "--paths", "a.kt"]) == 0
     assert "no entry matches" in capsys.readouterr().out
     assert knowledge.main(["knowledge.py", "nonsense"]) == 2
+
+
+def test_add_refuses_a_hand_written_project_md_and_leaves_it_alone(tmp_path):
+    (tmp_path / "PROJECT.md").write_text(HAND_WRITTEN, encoding="utf-8")
+    draft = tmp_path / "draft.md"
+    draft.write_text(DRAFT, encoding="utf-8")
+    assert knowledge.main(["knowledge.py", "add", str(tmp_path), str(draft)]) == 1
+    assert (tmp_path / "PROJECT.md").read_text(encoding="utf-8") == HAND_WRITTEN
+    assert not (tmp_path / "lessons").exists()

@@ -61,6 +61,10 @@ def add(knowledge_dir, draft_path):
     if meta.get("tier") != "repository":
         raise entry.EntryError(f"{draft_path}: a run writes only repository Knowledge; an organisation "
                                "lesson is proposed by /dream org, never added here")
+    if os.path.isfile(os.path.join(knowledge_dir, "PROJECT.md")) and not _converted(knowledge_dir):
+        raise entry.EntryError("this repository's PROJECT.md is still hand-written; adding an entry would "
+                               "regenerate it from that one entry and drop everything else. Record the "
+                               "Constraint in PROJECT.md as before; the first /dream converts it")
     path = os.path.join(knowledge_dir, folder, f"{meta.get('id', '')}.md")
     exists = os.path.isfile(path)
     if meta.get("constraint") and "order" not in meta:

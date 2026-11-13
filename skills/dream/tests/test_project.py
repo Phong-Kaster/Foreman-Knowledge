@@ -98,3 +98,15 @@ def test_only_accepted_entries_reach_project_md(tmp_path):
     assert "lessons/kept.md" in text
     assert "lessons/gone.md" not in text
     assert "when tasks: add an editing tool" in text
+
+
+def test_conversion_keeps_every_other_section_word_for_word(tmp_path):
+    knowledge = make(tmp_path)
+    text = HAND_WRITTEN.replace("## Reference index", "## Toolchain\n\n- Build: `./gradlew assembleDebug` (verified)\n\n## Reference index")
+    with open(os.path.join(knowledge, "PROJECT.md"), "w", encoding="utf-8") as handle:
+        handle.write(text)
+    convert.convert(knowledge)
+    with open(os.path.join(knowledge, "PROJECT.md"), encoding="utf-8") as handle:
+        regenerated = handle.read()
+    assert "## Toolchain\n\n- Build: `./gradlew assembleDebug` (verified)" in regenerated
+    assert "## Repository class\n\nProduct (real users rely on it; one initial skeleton long gone)." in regenerated

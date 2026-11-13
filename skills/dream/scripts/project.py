@@ -2,7 +2,7 @@
 
 PROJECT.md is never edited by hand: it is rebuilt from `.harness/knowledge/` —
   - the Constraints block: every accepted lesson with "constraint": true, verbatim, by "order";
-  - Repository class: `repository.md`, verbatim;
+  - every other section (Repository class, Toolchain, commands …): `repository.md`, verbatim;
   - Reference index: one line per `reference/*.md`, from its frontmatter ("summary", "read_when": the words after "read when");
   - Knowledge index: one line per accepted, non-constraint entry (id, summary, triggers).
 
@@ -100,7 +100,7 @@ def render(knowledge_dir):
     repository = os.path.join(knowledge_dir, "repository.md")
     if os.path.isfile(repository):
         with open(repository, encoding="utf-8") as handle:
-            out += ["", "## Repository class\n", handle.read().strip()]
+            out += ["", handle.read().strip()]  # its own '## ' headings, verbatim
     references = _reference_lines(knowledge_dir)
     if references:
         out += ["", "## Reference index\n",
