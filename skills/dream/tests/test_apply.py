@@ -37,3 +37,13 @@ def test_write_retire_and_score(tmp_path):
     assert (meta["status"], meta["retired_because"]) == ("retired", "enum removed")
     with open(os.path.join(store, "PROJECT.md"), encoding="utf-8") as handle:
         assert "tool-enum-when" not in handle.read()
+
+
+def test_an_entry_edited_and_scored_in_one_pass_keeps_the_edit(tmp_path):
+    store = str(tmp_path)
+    apply.apply(store, {"write": [{"folder": "lessons", "meta": LESSON, "body": "old"}]})
+    apply.apply(store, {"write": [{"folder": "lessons", "meta": LESSON, "body": "new"}],
+                        "confidence": [{"folder": "lessons", "id": "tool-enum-when", "used": 2, "helped": 0}]})
+    meta, body = entry.load(os.path.join(store, "lessons", "tool-enum-when.md"))
+    assert body == "new"
+    assert meta["confidence"]["used"] == 2
