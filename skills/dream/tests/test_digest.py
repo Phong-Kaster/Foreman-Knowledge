@@ -144,3 +144,13 @@ def test_the_brief_header_names_the_task_and_the_attempt():
     found = digest.BRIEF.search("# WORKER BRIEF - T-003 (attempt 2 of 3, Capable tier)\n\nCompile check")
     assert found.groups() == ("T-003", "2")
     assert digest.BRIEF.search("# WORKER BRIEF - T-003\n\n## Compile check").groups() == ("T-003", None)
+
+
+def test_the_entries_a_brief_recalled_are_kept_by_id():
+    brief = ("# WORKER BRIEF - T-002\n\n## Constraints (binding, copied verbatim)\n\n- **Never** x\n\n"
+             "## Recalled knowledge\n\n"
+             "- `.harness/knowledge/lessons/kdoc-author-tag-on-every-function.md` — lesson — KDoc (matched: path a)\n"
+             "- `.harness/org/entries/code-style/kotlin-no-trailing-lambda.md` — lesson — Kotlin (matched: path a)\n\n"
+             "## Declared File Scope\n\n- `.harness/knowledge/lessons/not-recalled.md`\n")
+    section = brief.split("## Recalled knowledge", 1)[1].split("\n## ", 1)[0]
+    assert digest.RECALLED.findall(section) == ["kdoc-author-tag-on-every-function", "kotlin-no-trailing-lambda"]

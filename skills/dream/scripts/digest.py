@@ -33,6 +33,8 @@ KNOWLEDGE = re.compile(r"\.harness[\\/](knowledge|org)[\\/]")
 REFUSAL = re.compile(r"(?i)hook:|permission|denied|refus")
 # The first line of a Worker Brief names its task and attempt: "# WORKER BRIEF - T-003 (attempt 2 of 3, …)".
 # The Worker's own name may carry neither ("Fix TipScreenTest failures"), so the Brief is read first.
+# The entries a Brief carried: the "## Recalled knowledge" lines name their files (Foreman ADR-052).
+RECALLED = re.compile(r"^- `?\.harness/(?:knowledge|org/entries)/(?:[\w-]+/)*([a-z0-9][a-z0-9-]*)\.md", re.M)
 BRIEF = re.compile(r"WORKER BRIEF\s*[-–—:]\s*(T-\d{3,})(?:\s*\(attempt\s+(\d+))?")
 SKIP_HUMAN = ("<local-command", "<system-reminder", "<command-stdout", "Caveat:")
 
@@ -201,7 +203,7 @@ def _scan(path, root):
         elif kind == "user":
             if not scan.prompt:
                 scan.prompt = "\n".join(block.get("text", "") for block in _blocks(record)
-                                        if block.get("type") == "text")[:400]
+                                        if block.get("type") == "text")
             for block in _blocks(record):
                 if block.get("type") == "tool_result":
                     text = _text_of(block.get("content"))
@@ -307,6 +309,10 @@ def digest_session(main_file, root, repo_name):
                     "knowledge_read": len(sub.knowledge)}
             brief = BRIEF.search(sub.prompt)
             if brief:
+                section = sub.prompt.split("## Recalled knowledge", 1)
+                recalled = RECALLED.findall(section[1].split("\n## ", 1)[0]) if len(section) == 2 else []
+                item["recalled"] = recalled  # what the Brief carried, read or not (knowledge_read is reads)
+                item["constraints_in_brief"] = "## Constraints" in sub.prompt
                 item["brief_task"] = brief.group(1)
                 if brief.group(2):  # "WORKER BRIEF - T-004" alone says nothing about the attempt
                     item["attempt"] = int(brief.group(2))

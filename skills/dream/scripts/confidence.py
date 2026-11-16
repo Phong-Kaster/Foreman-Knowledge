@@ -2,7 +2,8 @@
 
 For each accepted entry of a store, over one pass's digests:
 
-- **used** +1 for a session that opened the entry's file, or that wrote a file its `when.paths`
+- **used** +1 for a session whose Worker Brief recalled the entry, that opened the entry's file, or
+  that wrote a file its `when.paths`
   matches (a Worker working where the entry applies: its Constraint or its recall line was in the
   Brief — Foreman ADR-052 refuses a Brief without them).
 - **helped** +1 when used and the session shows none of the entry's own failures: no error containing
@@ -39,6 +40,8 @@ def _session_text(digest):
 
 
 def _used(meta, file_name, digest):
+    if any(meta["id"] in (agent.get("recalled") or []) for agent in digest.get("subagents", [])):
+        return True  # a Worker's Brief carried it
     read = any(path.replace("\\", "/").endswith("/" + file_name) for path in digest.get("knowledge_read", []))
     if read:
         return True
