@@ -133,3 +133,22 @@ def test_recall_ranks_an_error_match_first_and_caps_the_list(tmp_path):
     found = match.recall(store, paths=["app/A.kt"], error="it went boom")
     assert len(found) == match.RECALL_LIMIT and found[0][1]["id"] == "zz-error"
     assert len(match.recall(store, paths=["app/A.kt"], limit=None)) == 11
+
+
+def test_update_knowledge_pulls_main_and_leaves_another_branch_alone(tmp_path):
+    origin, work = tmp_path / "k.git", tmp_path / "k"
+    _git("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    _git("clone", "-q", str(origin), str(work), cwd=tmp_path)
+    (work / "a").write_text("1", encoding="utf-8")
+    _git("add", "-A", cwd=work)
+    _git("commit", "-q", "-m", "a", cwd=work)
+    _git("push", "-q", "origin", "HEAD:main", cwd=work)
+    other = tmp_path / "other"
+    _git("clone", "-q", str(origin), str(other), cwd=tmp_path)
+    (other / "b").write_text("2", encoding="utf-8")
+    _git("add", "-A", cwd=other)
+    _git("commit", "-q", "-m", "b", cwd=other)
+    _git("push", "-q", "origin", "HEAD:main", cwd=other)
+    assert dream.update_knowledge(str(work)) == "" and (work / "b").exists()
+    _git("checkout", "-q", "-b", "feat/x", cwd=work)
+    assert "not main" in dream.update_knowledge(str(work))
