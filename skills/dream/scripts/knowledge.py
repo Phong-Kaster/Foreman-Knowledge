@@ -10,8 +10,9 @@ Foreman changing, as long as the three commands keep their meaning.
         PROJECT.md, so Foreman works the same on both.
 
     python -I knowledge.py recall <knowledge_dir> [--org <dir>] [--paths FILE ...] [--error-file F]
-        The summary line of every entry that applies to a task: its files match an entry's
-        `when.paths`, or its error contains an entry's `when.errors` text. Repository and organisation.
+        The summary line of each entry that applies to a task: its files match an entry's
+        `when.paths`, or its error contains an entry's `when.errors` text. Repository and organisation,
+        best first (an error match, this repository, what helped most), at most 8.
 
     python -I knowledge.py add <knowledge_dir> <draft.md>
         Files a new or changed entry written by the engine as a draft: validated first (nothing is
@@ -119,7 +120,7 @@ def check(knowledge_dir, org_dir=None, repo="."):
         return []
     violations = []
     paths = list(changed)
-    for _, meta, reasons in match.recall(knowledge_dir, org_dir, paths, "", include_constraints=True):
+    for _, meta, reasons in match.recall(knowledge_dir, org_dir, paths, "", include_constraints=True, limit=None):
         rule = checks.CHECKS.get(meta.get("check") or "")
         if not rule:
             continue

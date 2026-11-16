@@ -47,5 +47,7 @@ A `decisions.json` for `apply.py`:
 }
 ```
 
-Then run `python -I apply.py <store> decisions.json`: it validates every entry before it writes
-anything, regenerates `PROJECT.md`, and prints the report for the commit body.
+Then `dream.py land <workdir>` applies it through `apply.py`: it validates every entry before it
+writes anything, regenerates `PROJECT.md`, moves the watermark, and commits with the report as the
+body. `confidence` comes from `confidence.json` (counted by a script, copied as it is); judge each of
+its `retire_candidates` yourself.

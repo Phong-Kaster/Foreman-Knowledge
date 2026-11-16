@@ -31,6 +31,9 @@ NUM = re.compile(r"\d+")
 WRITE_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 KNOWLEDGE = re.compile(r"\.harness[\\/](knowledge|org)[\\/]")
 REFUSAL = re.compile(r"(?i)hook:|permission|denied|refus")
+# The first line of a Worker Brief names its task and attempt: "# WORKER BRIEF - T-003 (attempt 2 of 3, …)".
+# The Worker's own name may carry neither ("Fix TipScreenTest failures"), so the Brief is read first.
+BRIEF = re.compile(r"WORKER BRIEF\s*[-–—:]\s*(T-\d{3,})(?:\s*\(attempt\s+(\d+))?")
 SKIP_HUMAN = ("<local-command", "<system-reminder", "<command-stdout", "Caveat:")
 
 
@@ -162,6 +165,7 @@ class _Scan:
         self.tool_calls = 0
         self.entrypoint = ""
         self.last_text = ""
+        self.prompt = ""          # the first message the agent received (a subagent's Brief)
 
 
 def _scan(path, root):
@@ -195,6 +199,9 @@ def _scan(path, root):
                 if looked and KNOWLEDGE.search(looked):
                     scan.knowledge.append(_relative(looked, root))
         elif kind == "user":
+            if not scan.prompt:
+                scan.prompt = "\n".join(block.get("text", "") for block in _blocks(record)
+                                        if block.get("type") == "text")[:400]
             for block in _blocks(record):
                 if block.get("type") == "tool_result":
                     text = _text_of(block.get("content"))
@@ -298,6 +305,11 @@ def digest_session(main_file, root, repo_name):
                     "model": meta.get("model") or (sub.models.most_common(1)[0][0] if sub.models else None),
                     "tool_calls": sub.tool_calls, "errors": len(sub.errors),
                     "knowledge_read": len(sub.knowledge)}
+            brief = BRIEF.search(sub.prompt)
+            if brief:
+                item["brief_task"] = brief.group(1)
+                if brief.group(2):  # "WORKER BRIEF - T-004" alone says nothing about the attempt
+                    item["attempt"] = int(brief.group(2))
             if meta.get("agentType") == "loop-reviewer" and sub.last_text:
                 item["verdict"] = sub.last_text
             subagents.append(item)

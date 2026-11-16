@@ -1,13 +1,15 @@
 """The one metric: first-attempt rate, from a folder of digests (ADR-050, plan H).
 
 A task is a Foreman task id (T-001 …) on one Loop Branch in one transcript folder. It counts as
-accepted on its first attempt when no Worker dispatched for it was a second try — no Worker whose
-task says fix(es), retry, repair or attempt 2+. (Not "redo": Kanso has a Redo
-feature, and "T-003 Redo pill button" is a first attempt.) Slices of one task ("T-001 slice 3")
-are parts of one attempt, not retries.
+accepted on its first attempt when no Worker dispatched for it was a second try.
 
-This is an approximation read from the Worker task names the engine writes; it is computed the same
-way before and after Dreaming, which is what a comparison needs.
+The task and the attempt come from the Worker's Brief first ("# WORKER BRIEF - T-003 (attempt 2 of
+3)", `brief_task` / `attempt` in the digest): the Tip calculator run named two retries of T-003 "Fix
+TipScreenTest failures" and "Fix label overflow measure", with no task id, and the name-only rule
+counted that task as right first time (66.7% where the truth was 50%). A Worker whose Brief has no
+such header falls back to its name: a task id in it, and fix(es), retry, repair or attempt 2+ as a
+second try. (Not "redo": Kanso has a Redo feature, and "T-003 Redo pill button" is a first attempt.)
+Slices of one task ("T-001 slice 3") are parts of one attempt, not retries.
 
     python -I metrics.py <digest_dir>          # prints the rate; writes <digest_dir>/metrics.json
 """
@@ -22,6 +24,12 @@ TASK = re.compile(r"\bT-\d{3,}\b")
 RETRY = re.compile(r"(?i)\b(fix(es|ed)?|retry|repair|attempt\s*[2-9]|second attempt)\b")
 
 
+def _second_try(agent):
+    if agent.get("attempt"):
+        return agent["attempt"] >= 2
+    return bool(RETRY.search(agent["task"]))
+
+
 def first_attempt_rate(digests):
     """{'rate', 'tasks', 'first_attempt', 'retried': [...]} over every Worker in the digests."""
     workers = collections.defaultdict(list)
@@ -33,10 +41,11 @@ def first_attempt_rate(digests):
             if agent.get("role") != "loop-worker" or not agent.get("task"):
                 continue
             match = TASK.search(agent["task"])
-            if match:
-                workers[(digest.get("folder"), branch, match.group(0))].append(agent["task"])
-    retried = sorted(f"{folder}:{branch}:{task}" for (folder, branch, task), tasks in workers.items()
-                     if any(RETRY.search(name) for name in tasks))
+            task = agent.get("brief_task") or (match.group(0) if match else None)
+            if task:
+                workers[(digest.get("folder"), branch, task)].append(agent)
+    retried = sorted(f"{folder}:{branch}:{task}" for (folder, branch, task), agents in workers.items()
+                     if any(_second_try(agent) for agent in agents))
     total = len(workers)
     first = total - len(retried)
     return {"rate": round(first / total, 3) if total else None, "tasks": total,

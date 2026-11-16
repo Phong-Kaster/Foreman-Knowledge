@@ -123,3 +123,24 @@ def test_the_command_line_writes_an_index_and_one_file_per_session(tmp_path):
 def test_an_error_sample_that_carries_a_file_dump_is_cut():
     clusters = digest._cluster([(None, "Exit code N", "Exit code 1\n" + "PROJECT.md text " * 2000, "u")])
     assert len(clusters[0]["sample"]) == digest.SAMPLE_MAX
+
+
+def test_a_worker_named_without_a_task_id_is_counted_by_its_brief():
+    """The Tip calculator run: "Fix TipScreenTest failures" was T-003's second attempt."""
+    digests = [{"kind": "engine", "folder": "f", "branches": ["loop/tip"], "subagents": [
+        {"role": "loop-worker", "task": "T-002 Tip screen worker", "brief_task": "T-002", "attempt": 1},
+        {"role": "loop-worker", "task": "Write TipScreenTest", "brief_task": "T-003", "attempt": 1},
+        {"role": "loop-worker", "task": "Fix TipScreenTest failures", "brief_task": "T-003", "attempt": 2},
+        {"role": "loop-worker", "task": "T-005 fix the fix button", "brief_task": "T-005", "attempt": 1},
+        # "# WORKER BRIEF - T-004" with no attempt in it: the name decides, as before
+        {"role": "loop-worker", "task": "T-004 fix Home-wait flake", "brief_task": "T-004"},
+        {"role": "loop-worker", "task": "T-004 attempt 2 flake fix", "brief_task": "T-004"}]}]
+    result = metrics.first_attempt_rate(digests)
+    assert (result["tasks"], result["first_attempt"]) == (4, 2)
+    assert result["retried"] == ["f:loop/tip:T-003", "f:loop/tip:T-004"]
+
+
+def test_the_brief_header_names_the_task_and_the_attempt():
+    found = digest.BRIEF.search("# WORKER BRIEF - T-003 (attempt 2 of 3, Capable tier)\n\nCompile check")
+    assert found.groups() == ("T-003", "2")
+    assert digest.BRIEF.search("# WORKER BRIEF - T-003\n\n## Compile check").groups() == ("T-003", None)
