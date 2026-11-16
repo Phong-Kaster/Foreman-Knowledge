@@ -40,6 +40,50 @@ def test_trailing_lambda_finds_the_real_shapes_and_not_the_lookalikes():
     assert lines == [9, 13]
 
 
+# Shapes from real code: the two the music run's Workers handed in unseen (MusicFragment.kt:178,
+# MusicTrackRow.kt:60, Foreman-Proving-Ground 8bab310), and the lookalikes Kanso and androidx hold.
+MULTILINE = """@Composable
+private fun MusicTopBar(
+    onBack: () -> Unit = {},
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+    ) {
+        Icon()
+    }
+}
+class HomeViewModel(
+    private val repository: Repository,
+) : ViewModel() {
+}
+public actual class Properties(
+    val secure: Boolean = true,
+) {
+}
+internal class Element(
+    val color: Color,
+) :
+    BaseElement<Node>(
+        color = color,
+    ) {
+}
+fun size() = cached
+    ?: withContext(dispatcher) { compute() }
+fun label(
+    onBack: () -> Unit, /* a ) here and a ( here */
+) {
+}
+"""
+
+
+def test_trailing_lambda_follows_a_call_across_lines_and_skips_declarations():
+    found = checks.trailing_lambda("M.kt", MULTILINE)
+    assert [line for line, _ in found] == [9, 29]
+    assert "after `Box`" in found[0][1] and "after `withContext`" in found[1][1]
+
+
 def test_kdoc_author_flags_a_function_without_it():
     assert [line for line, _ in checks.kdoc_author("K.kt", KEYPAD)] == [23]
 
