@@ -19,7 +19,7 @@
       "trailing lambda after"
     ]
   },
-  "author": "dreaming",
+  "author": "human",
   "sources": [
     {
       "note": "seeded from the owner's user-level CLAUDE.md rules (ADR-050, plan P2)"
