@@ -55,6 +55,27 @@ def _now():
     return datetime.datetime.now(datetime.timezone.utc)
 
 
+KNOWLEDGE = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))  # the Foreman-Knowledge checkout
+
+
+def update_knowledge(root=KNOWLEDGE):
+    """Pull Foreman-Knowledge's main before a pass, so it runs the latest scripts and prompts.
+
+    The skill used to ask the model to resolve the ~/.claude/skills/dream link and pull itself; two
+    passes on 2026-11-16 failed at that step (`pwd -P` gave /d/Valve/…, a junction path is no git
+    repository). The script knows its real path. Another branch checked out (someone developing
+    Dreaming) is left alone, with a note."""
+    branch = _git(root, "branch", "--show-current", check=False)
+    if branch != "main":
+        return f"Foreman-Knowledge is on {branch or 'a detached HEAD'}, not main: not pulled."
+    if _git(root, "remote", check=False):
+        out = subprocess.run(["git", "-C", root, "pull", "-q", "--ff-only"], capture_output=True,
+                             text=True, encoding="utf-8", errors="replace", timeout=120)
+        if out.returncode != 0:
+            raise Refused(f"could not update Foreman-Knowledge ({root}): {out.stderr.strip()}")
+    return ""
+
+
 def guard(repo):
     """The checkout a pass may land on, or Refused with the reason. Returns (root, default branch)."""
     root = _git(repo, "rev-parse", "--show-toplevel")
@@ -133,7 +154,7 @@ def prepare(repo, limit=20, days=7, projects=None):
     scored = confidence.score(store, digests)
     with open(os.path.join(workdir, "confidence.json"), "w", encoding="utf-8", newline="\n") as handle:
         json.dump(scored, handle, indent=1)
-    knowledge = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))  # the Foreman-Knowledge checkout
+    knowledge = KNOWLEDGE
     import dream_org  # noqa: E402  (imports this module)
     dream_org.register(root)
     plan = {
@@ -224,6 +245,9 @@ def main(argv):
     args = parser.parse_args(argv[1:])
     try:
         if args.command == "prepare":
+            note = update_knowledge()
+            if note:
+                print(note, file=sys.stderr)
             print(json.dumps(prepare(args.repo, args.limit, args.days, args.projects), indent=1))
         else:
             result = land(args.workdir, push=not args.no_push)

@@ -273,6 +273,9 @@ def main(argv):
     args = parser.parse_args(argv[1:])
     try:
         if args.command == "prepare":
+            note = dream.update_knowledge()
+            if note:
+                raise dream.Refused(note + " The organisation pass writes a branch from main.")
             print(json.dumps(prepare(args.repo), indent=1))
         else:
             result = land(args.workdir, push=not args.no_push)
