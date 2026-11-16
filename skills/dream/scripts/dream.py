@@ -6,7 +6,8 @@ driven by `skills/dream/SKILL.md`. Everything that can be checked or counted is 
     python -I dream.py prepare <repo> [--limit 20] [--days 7]
         Guard (on the default branch, nothing uncommitted in tracked files, not behind the remote, no
         Foreman run in this checkout, the store converted to entries), select the sessions newer than
-        the watermark in `.harness/knowledge/dreaming.json` (first pass: the last 7 days), digest them,
+        the watermark in `.harness/knowledge/dreaming.json` (first pass: since the last report a pass
+        by hand committed, else the last 7 days), digest them,
         measure the first-attempt rate, count confidence, and split the digests into analyst batches.
         Everything goes to a work folder under `.git/dream/`, outside the working tree; the plan is
         printed as JSON and kept as `plan.json` there.
@@ -89,6 +90,16 @@ def read_state(store):
         return json.load(handle)
 
 
+def _last_pass(root):
+    """When the last pass landed, for a store dreamed before dreaming.json existed (a pass by hand):
+    the commit time of the newest report, in UTC. Empty when there is none."""
+    epoch = _git(root, "log", "-1", "--format=%ct", "--", STORE.replace(os.sep, "/") + "/dreaming",
+                 check=False)
+    if not epoch.isdigit():
+        return ""
+    return datetime.datetime.fromtimestamp(int(epoch), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+
+
 def batches(index, digest_dir, limit_bytes=BATCH_BYTES):
     """Digest files grouped for the analysts, oldest first; a session with nothing in it is skipped."""
     groups, current, size = [], [], 0
@@ -110,7 +121,7 @@ def prepare(repo, limit=20, days=7, projects=None):
     root, default = guard(repo)
     store = os.path.join(root, STORE)
     state = read_state(store)
-    since = state.get("watermark") or (_now() - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
+    since = state.get("watermark") or _last_pass(root) or         (_now() - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
     stamp = _now().strftime("%Y%m%dT%H%M%S-%fZ")
     common = _git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
     workdir = os.path.join(common, "dream", stamp)
