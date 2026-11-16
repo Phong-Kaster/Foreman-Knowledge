@@ -130,7 +130,7 @@ def check(knowledge_dir, org_dir=None, repo="."):
             full = os.path.join(repo, path)
             if not os.path.isfile(full):
                 continue
-            for line, message in rule(path, entry.read_text(full)):
+            for line, message in rule(path, entry.read_text(full), repo):
                 lines = changed[path]
                 if lines is None or line in lines:
                     violations.append((path, line, meta["id"], message))
