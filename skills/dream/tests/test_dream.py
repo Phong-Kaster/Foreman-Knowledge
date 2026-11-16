@@ -38,18 +38,39 @@ def repo(tmp_path):
     return work
 
 
-def test_guard_refuses_another_branch_and_a_dirty_tree_but_not_a_merged_run_folder(repo):
-    dream.guard(str(repo))
-    _git("checkout", "-q", "-b", "loop/x", cwd=repo)
-    with pytest.raises(dream.Refused, match="not the default branch main"):
-        dream.guard(str(repo))
-    _git("checkout", "-q", "main", cwd=repo)
-    (repo / ".harness" / "knowledge" / "PROJECT.md").write_text("changed", encoding="utf-8")
-    with pytest.raises(dream.Refused, match="uncommitted"):
-        dream.guard(str(repo))
-    _git("checkout", "-q", "--", ".", cwd=repo)
-    (repo / ".harness" / "run").mkdir()  # merged with a DONE_PARTIAL branch: not a live run
-    dream.guard(str(repo))
+@pytest.fixture(autouse=True)
+def _no_github(monkeypatch):
+    """No test calls the real `gh`: every pull request goes through this recorder."""
+    calls = []
+
+    def fake(cwd, *args):
+        calls.append(args)
+        if args[:2] == ("pr", "create"):
+            return "https://github.com/o/app/pull/7", ""
+        if args[:2] == ("pr", "list"):
+            return "[]", ""
+        return "", ""
+    monkeypatch.setattr(dream, "_gh", fake)
+    return calls
+
+
+def _status(repo):
+    return subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True).stdout
+
+
+def test_a_pass_starts_from_a_loop_branch_with_a_dirty_tree_and_leaves_it_alone(repo, tmp_path):
+    _git("checkout", "-q", "-b", "loop/music", cwd=repo)
+    (repo / "app.kt").write_text("work in progress", encoding="utf-8")
+    projects = tmp_path / "projects"
+    projects.mkdir()
+    plan = dream.prepare(str(repo), projects=str(projects))
+    assert plan["code_branch"] == "loop/music" and plan["branch"].startswith("dream/")
+    assert plan["store"].startswith(plan["tree"]) and os.path.isdir(plan["tree"])
+    assert "/.git/" not in plan["workdir"]  # Claude Code refuses an agent's write under .git/
+    again = dream.prepare(str(repo), projects=str(projects))  # a pass that never landed leaves no tree
+    assert not os.path.isdir(plan["tree"]) and os.path.isdir(again["tree"])
+    assert dream._git(str(repo), "branch", "--show-current") == "loop/music"
+    assert _status(repo) == "?? app.kt\n"
 
 
 def test_guard_refuses_an_unconverted_store(tmp_path):
@@ -61,37 +82,98 @@ def test_guard_refuses_an_unconverted_store(tmp_path):
         dream.guard(str(tmp_path))
 
 
-def test_prepare_then_land_commits_only_the_store_and_moves_the_watermark(repo, tmp_path):
-    projects = tmp_path / "projects"
-    projects.mkdir()
-    plan = dream.prepare(str(repo), projects=str(projects))
-    assert plan["sessions"] == 0 and plan["batches"] == []
-    assert os.path.isdir(plan["workdir"]) and "/.git/dream/" in plan["workdir"].replace("\\", "/")
-    decisions = {"write": [{"folder": "episodes", "body": "Task, tried, failed, fixed.", "meta": {
-        "id": "tip-flake", "kind": "episode", "tier": "repository", "status": "accepted",
-        "summary": "A race made the Home tests flaky", "author": "dreaming",
-        "when": {"paths": ["app/src/test/**"]}}}]}
+EPISODE = {"id": "tip-flake", "kind": "episode", "tier": "repository", "status": "accepted",
+           "summary": "A race made the Home tests flaky", "author": "dreaming",
+           "when": {"paths": ["app/src/test/**"]}}
+
+
+def _land(plan, decisions, **kwargs):
     with open(plan["decisions"], "w", encoding="utf-8") as handle:
         json.dump(decisions, handle)
-    result = dream.land(plan["workdir"])
-    assert result["pushed"] and "1 entry written" in result["subject"]
-    changed = subprocess.run(["git", "show", "--name-only", "--format=", "HEAD"], cwd=repo,
-                             capture_output=True, text=True).stdout.split()
+    return dream.land(plan["workdir"], **kwargs)
+
+
+def test_land_pushes_a_dream_branch_and_opens_a_pull_request_never_touching_main(repo, tmp_path, _no_github):
+    projects = tmp_path / "projects"
+    projects.mkdir()
+    main_before = dream._git(str(repo), "rev-parse", "origin/main")
+    plan = dream.prepare(str(repo), projects=str(projects))
+    assert plan["sessions"] == 0 and plan["batches"] == []
+    result = _land(plan, {"write": [{"folder": "episodes", "meta": EPISODE, "body": "Task, tried, failed, fixed.",
+                                     "why": "The Home tests failed one run in five."}]})
+    assert result["pr"] == "https://github.com/o/app/pull/7" and "1 entry written" in result["subject"]
+    create = next(c for c in _no_github if c[:2] == ("pr", "create"))
+    assert create[create.index("--base") + 1] == "main" and create[create.index("--head") + 1] == plan["branch"]
+    dream._git(str(repo), "fetch", "-q", "origin")
+    assert dream._git(str(repo), "rev-parse", "origin/main") == main_before
+    changed = dream._git(str(repo), "show", "--name-only", "--format=", f"origin/{plan['branch']}").split()
     assert changed and all(name.startswith(".harness/knowledge/") for name in changed)
-    state = json.loads((repo / ".harness" / "knowledge" / "dreaming.json").read_text(encoding="utf-8"))
-    assert state["passes"][-1]["written"] == 1
-    assert subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True,
-                          text=True).stdout == ""
+    body = open(result["body"], encoding="utf-8").read()
+    assert "A race made the Home tests flaky" in body and "The Home tests failed one run in five." in body
+    assert not os.path.isdir(plan["tree"]) and _status(repo) == ""
 
 
-def test_land_refuses_when_head_moved_since_prepare(repo, tmp_path):
+def test_a_second_pass_adds_to_the_open_pull_request_and_skips_what_was_proposed(repo, tmp_path, monkeypatch,
+                                                                               _no_github):
+    projects = tmp_path / "projects"
+    projects.mkdir()
+    first = dream.prepare(str(repo), projects=str(projects))
+    _land(dict(first), {"write": [{"folder": "episodes", "meta": EPISODE, "body": "b"}]})
+    dream._remember(str(repo), "2026-11-16T10:00:00")
+    open_pr = {"number": 7, "url": "https://github.com/o/app/pull/7", "branch": first["branch"]}
+    monkeypatch.setattr(dream, "open_pull_request", lambda root: open_pr)
+    second = dream.prepare(str(repo), projects=str(projects))
+    assert second["branch"] == first["branch"] and second["since"] == "2026-11-16T10:00:00"
+    assert os.path.isfile(os.path.join(second["store"], "episodes", "tip-flake.md"))  # built on the PR
+    result = _land(second, {"write": [{"folder": "episodes", "meta": dict(EPISODE, summary="Still flaky"),
+                                       "body": "b2"}]})
+    assert result["pr"] == open_pr["url"] and ("pr", "comment", "7") == _no_github[-1][:3]
+
+
+def test_a_pass_that_changes_nothing_opens_nothing_but_moves_on(repo, tmp_path, _no_github):
     projects = tmp_path / "projects"
     projects.mkdir()
     plan = dream.prepare(str(repo), projects=str(projects))
-    _git("commit", "-q", "--allow-empty", "-m", "moved", cwd=repo)
+    result = _land(plan, {})
+    assert result["pr"] is None and not any(c[:2] == ("pr", "create") for c in _no_github)
+    assert not os.path.isdir(plan["tree"])
+
+
+def test_an_edit_of_an_owner_rule_is_shown_first_with_its_difference(repo, tmp_path):
+    store = repo / ".harness" / "knowledge"
+    entry.write(str(store / "lessons" / "kdoc-author.md"), dict(LESSON, author="human"), "**Never** skip it.")
+    _git("commit", "-q", "-am", "owner rule", cwd=repo)
     _git("push", "-q", cwd=repo)
-    with pytest.raises(dream.Refused, match="HEAD moved"):
-        dream.land(plan["workdir"])
+    projects = tmp_path / "projects"
+    projects.mkdir()
+    plan = dream.prepare(str(repo), projects=str(projects))
+    plan["language"] = "vi"
+    with open(os.path.join(plan["workdir"], "plan.json"), "w", encoding="utf-8") as handle:
+        json.dump(plan, handle)
+    result = _land(plan, {"write": [{"folder": "lessons", "meta": LESSON, "body": "**Never** skip it, tests too.",
+                                     "why": "Tests lacked it twice."}]})
+    body = open(result["body"], encoding="utf-8").read()
+    assert body.index("Thay đổi luật do bạn viết") < body.index("## Cách duyệt")
+    assert "+**Never** skip it, tests too." in body and "-**Never** skip it." in body
+    dream._git(str(repo), "fetch", "-q", "origin")
+    shown = dream._git(str(repo), "show", f"origin/{plan['branch']}:.harness/knowledge/lessons/kdoc-author.md")
+    assert '"author": "human"' in shown
+
+
+def test_dreaming_sessions_are_not_digested(tmp_path):
+    import digest
+    folder = tmp_path / "p"
+    folder.mkdir()
+    line = '{"type":"user","timestamp":"2026-11-16T02:00:00Z","message":{"content":"%s"}}\n'
+    # As a headless pass's file opens (verbatim shape, 2026-11-16): the marker at 28 KB, not in the first 8.
+    queued = '{"type":"queue-operation","operation":"enqueue","timestamp":"2026-11-16T09:50:06.084Z","content":"/dream"}\n'
+    padding = '{"type":"system","tools":"%s"}\n' % ("x" * 28_000)
+    (folder / "a.jsonl").write_text(padding + line % "<command-name>/dream</command-name>", encoding="utf-8")
+    (folder / "b.jsonl").write_text(queued + padding + line % "x", encoding="utf-8")
+    (folder / "c.jsonl").write_text(line % "fix the race", encoding="utf-8")
+    (folder / "d.jsonl").write_text(line % "explain /dreams in the README", encoding="utf-8")
+    chosen, _ = digest.select([(str(folder), "")], since="2026-11-01")
+    assert [os.path.basename(p) for _, p in chosen] == ["c.jsonl", "d.jsonl"]
 
 
 def test_batches_skip_empty_sessions_and_split_by_size(tmp_path):

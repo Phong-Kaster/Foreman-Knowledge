@@ -9,14 +9,17 @@ never with an editor, never by hand.
 1. `DREAMING.md` — it outranks this prompt.
 2. Every `findings-*.json` of this pass.
 3. The store's `PROJECT.md`, and any entry a finding names.
-4. The repository at HEAD, only to check a citation you are about to keep.
+4. The repository's code at the plan's `code_ref`, only to check a citation you are about to keep:
+   `git show <code_ref>:<path>`. At the end of a run that is the Loop Branch, whose code is not merged
+   yet; the store you write to is the pass's own worktree (`store`), never the checkout.
 
 ## Judge
 
 - **Merge first.** Findings from different analysts that say the same thing become one entry; add
   their counts and keep every example.
 - **Keep** a Lesson when it happened more than once or a person corrected it; an Episode when one
-  failure is worth looking up next time; a Solution only with `commits` on the default branch.
+  failure is worth looking up next time; a Solution only with `commits` on the default branch (a run's
+  own commits are not merged when its pass runs: its Solution waits for a later pass).
 - **Drop** what `DREAMING.md` says to ignore, anything about Foreman's own mechanics (move it to the
   report's Foreman suggestions), anything already said by an existing entry (make it an edit or a
   confidence update instead), and anything you cannot tie to an example.
@@ -34,20 +37,38 @@ Merge the analysts' `retries` (one per task) into the report's `retry_causes`, a
 `missing` → the entry that would have covered it; `not_delivered` → a Foreman suggestion naming the
 entry the Brief lacked; `ignored` twice for one entry → give that entry a `check` if one fits.
 
+## Explain, for the reviewer
+
+Every pass becomes a pull request that a person reads before any Worker is briefed with it, often
+someone who did not follow the run. Write in the plan's `language` (`vi` = Vietnamese, `en` = English);
+the entries themselves stay in English, because every Worker Brief is.
+
+- Each `write` and `retire` item gets a `why`: one to three plain sentences on what happened in these
+  sessions (which task, what broke, what it cost — a retry, a review finding, a person's correction) and
+  how this entry stops it next time. Name no session id or uuid; say "T-003's first attempt", not
+  "agent a349…".
+- `report.summary`: two to four sentences on the pass as a whole — what the run was, what Foreman got
+  wrong or right, and the one change that matters most.
+- Each `retry_causes` item's `why`: what happened, in the same plain words.
+
 ## Write
 
 A `decisions.json` for `apply.py`:
 
 ```json
 {
-  "write":  [{"folder": "lessons|episodes|solutions", "meta": { … the full frontmatter … }, "body": "…"}],
-  "retire": [{"folder": "lessons", "id": "…", "because": "…"}],
+  "write":  [{"folder": "lessons|episodes|solutions", "meta": { … the full frontmatter … }, "body": "…", "why": "…"}],
+  "retire": [{"folder": "lessons", "id": "…", "because": "…", "why": "…"}],
   "confidence": [{"folder": "lessons", "id": "…", "used": 1, "helped": 1, "date": "2026-11-13"}],
-  "report": {"organisation_candidates": [ … ], "foreman_suggestions": [ … ], "dropped": [ {"entry": "…", "why": "…"} ]}
+  "report": {"summary": "…", "retry_causes": [ {"task": "T-001", "cause": "missing|not_delivered|ignored|new", "entry": "…", "why": "…"} ],
+             "organisation_candidates": [ … ], "foreman_suggestions": [ … ], "dropped": [ {"entry": "…", "why": "…"} ]}
 }
 ```
 
-Then `dream.py land <workdir>` applies it through `apply.py`: it validates every entry before it
-writes anything, regenerates `PROJECT.md`, moves the watermark, and commits with the report as the
-body. `confidence` comes from `confidence.json` (counted by a script, copied as it is); judge each of
+Then `dream.py land <workdir>` applies it through `apply.py` in the pass's worktree: it validates
+every entry before it writes anything, regenerates `PROJECT.md`, moves the watermark, commits, pushes
+the `dream/…` branch and opens the pull request (or comments on the open one), its body rendered from
+what was written and your `why`s. An edit of an entry a person wrote (`author: human`) is allowed, and
+is shown first in the pull request with its difference: make it only when the sessions show the rule is
+wrong or incomplete. `confidence` comes from `confidence.json` (counted by a script, copied as it is); judge each of
 its `retire_candidates` yourself.
