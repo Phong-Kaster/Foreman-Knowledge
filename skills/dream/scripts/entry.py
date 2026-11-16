@@ -93,6 +93,23 @@ def dump(meta, body):
     return f"{FENCE}\n{json.dumps(ordered, indent=2, ensure_ascii=False)}\n{FENCE}\n{body.strip()}\n"
 
 
+def keep_owner(path, meta):
+    """The meta to write over the entry at `path`: an entry the owner wrote stays the owner's.
+
+    Dreaming may extend a rule the owner set — its evidence goes in `sources` — but the rule stays
+    `author: human`. The organisation pass of 2026-11-16 rewrote kotlin-no-trailing-lambda as
+    `dreaming` when it added one paragraph (Foreman-Knowledge PR #8).
+    """
+    if os.path.exists(path):
+        try:
+            old, _ = load(path)
+        except EntryError:
+            return meta
+        if old.get("author") == "human" and meta.get("author") != "human":
+            return dict(meta, author="human")
+    return meta
+
+
 def organisation_problems(meta, body):
     """Why an organisation entry is really about one repository; an empty list means it is not.
 

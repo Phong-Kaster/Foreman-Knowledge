@@ -166,6 +166,7 @@ def plan_writes(root, decisions):
             problems.append(f"{meta.get('id')}: only organisation entries are written here")
         path = os.path.join(root, "entries", area, f"{meta.get('id', '?')}.md")
         problems += [f"{meta.get('id')}: {p}" for p in entry.validate(meta, body)]
+        meta = entry.keep_owner(path, meta)
         writes.append((path, meta, body, "updated" if os.path.exists(path) else "added"))
     for item in decisions.get("retire", []):
         path = os.path.join(root, "entries", item.get("area", ""), f"{item['id']}.md")

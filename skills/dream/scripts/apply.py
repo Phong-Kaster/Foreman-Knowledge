@@ -49,6 +49,7 @@ def plan(store, decisions):
         path = _path(store, item["folder"], meta.get("id", "?"))
         if meta.get("kind") != FOLDERS[item["folder"]]:
             problems.append(f"{meta.get('id')}: a {meta.get('kind')} cannot go in {item['folder']}/")
+        meta = entry.keep_owner(path, meta)
         action = "updated" if os.path.exists(path) else "added"
         pending[path] = [meta, body, [action]]
     for item in decisions.get("retire", []):

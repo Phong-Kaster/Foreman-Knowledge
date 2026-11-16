@@ -98,3 +98,16 @@ def test_a_second_pass_the_same_day_keeps_the_first_report(tmp_path):
     apply.apply(str(tmp_path), {}, date="2026-11-16")
     apply.apply(str(tmp_path), {}, date="2026-11-16")
     assert sorted(os.listdir(tmp_path / "dreaming")) == ["2026-11-16-2.md", "2026-11-16.md"]
+
+
+def test_an_organisation_edit_keeps_the_owner_as_author(knowledge, consumer):
+    path = knowledge / "entries" / "code-style" / "java-calls-positional.md"
+    entry.write(str(path), dict(ORG, author="human"), "**Never** name them.")
+    _git("add", "-A", cwd=knowledge)
+    _git("commit", "-q", "-m", "owner rule", cwd=knowledge)
+    plan = dream_org.prepare([str(consumer)], root=str(knowledge))
+    with open(plan["decisions"], "w", encoding="utf-8") as handle:
+        json.dump({"write": [{"area": "code-style", "meta": ORG, "body": "**Never** name them; also DSLs."}]}, handle)
+    branch = dream_org.land(plan["workdir"], push=False)["branch"]
+    text = dream._git(str(knowledge), "show", f"{branch}:entries/code-style/java-calls-positional.md")
+    assert '"author": "human"' in text and "also DSLs" in text

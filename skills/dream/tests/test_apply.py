@@ -47,3 +47,11 @@ def test_an_entry_edited_and_scored_in_one_pass_keeps_the_edit(tmp_path):
     meta, body = entry.load(os.path.join(store, "lessons", "tool-enum-when.md"))
     assert body == "new"
     assert meta["confidence"]["used"] == 2
+
+
+def test_an_entry_the_owner_wrote_stays_the_owners_when_dreaming_edits_it(tmp_path):
+    store = str(tmp_path)
+    apply.apply(store, {"write": [{"folder": "lessons", "meta": dict(LESSON, author="human"), "body": "b"}]})
+    apply.apply(store, {"write": [{"folder": "lessons", "meta": dict(LESSON, author="dreaming"), "body": "b2"}]})
+    meta, body = entry.load(os.path.join(store, "lessons", "tool-enum-when.md"))
+    assert (meta["author"], body.strip()) == ("human", "b2")
