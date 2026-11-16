@@ -15,8 +15,22 @@ The design and every decision behind it: Foreman's
 [ADR-050](https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md)
 and [the dreaming plan](https://github.com/Phong-Kaster/Foreman/blob/main/docs/proposals/2026-11-11-dreaming-plan.md).
 
-**Status:** P1-P3 built (format, seed, digester, baseline). The Dreaming Pass itself — `/dream`,
-`/dream org` — is next (P4-P6).
+**Status:** P1-P6 built. `/dream` ran end to end on Foreman-Proving-Ground on 2026-11-16 with no
+hand step (`db532b7`). Not yet built: `/dream` starting by itself after a Loop Branch is merged.
+
+## Use
+
+Install once, as a link so it always runs this checkout's latest `main` (Windows):
+
+```bat
+mklink /J "%USERPROFILE%\.claude\skills\dream" "D:\Valve\Personal\Foreman-Knowledge\skills\dream"
+```
+
+- `/dream` in a repository that uses Foreman, on its default branch: learns from its sessions since the
+  last pass, commits `.harness/knowledge/` and pushes. The first pass starts where the last pass by
+  hand ended, else 7 days back; at most 20 sessions per pass.
+- `/dream org` anywhere: proposes the generic lessons of every dreamed repository here, as a pull
+  request on a `dream/org-<date>` branch. You merge or close it.
 
 ## Layout
 
@@ -36,6 +50,9 @@ skills/dream/tests/           pytest; fixtures are real transcript lines copied 
 | `entry.py validate <dir>` | Validates every entry under a folder; exit 1 on any error. All writes go through `entry.write`. |
 | `digest.py <repo> <out> [--days N] [--limit N]` | One ≤ 30 KB JSON digest per session of a repository (worktrees included), plus `index.json` with the watermark. |
 | `metrics.py <digest_dir>` | The first-attempt rate. |
+| `dream.py prepare <repo>` / `land <workdir>` | `/dream`'s script steps: guard, select after the watermark, digest, measure, score, batch; then apply, commit, push. |
+| `dream_org.py prepare` / `land <workdir>` | `/dream org`'s script steps: gather each repository's candidates once; then validate, branch, commit, open the pull request. |
+| `confidence.py <knowledge_dir> <digest_dir>` | Used / helped per entry; retire candidates (used ≥ 5, helped < 30%). |
 | `project.py generate <knowledge_dir>` | Rebuilds a consumer's `PROJECT.md` from its entries. Never edit `PROJECT.md` by hand. |
 | `project.py compare <old> <new>` | Same Constraints, same order? |
 | `convert.py <copy_of_knowledge_dir>` | One-off: a hand-written `PROJECT.md` into entries. Run it on a copy. |
