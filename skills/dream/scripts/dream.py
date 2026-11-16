@@ -4,8 +4,8 @@ The steps in between — the session analysts and the orchestrator's judgement �
 driven by `skills/dream/SKILL.md`. Everything that can be checked or counted is done here.
 
     python -I dream.py prepare <repo> [--limit 20] [--days 7]
-        Guard (on the default branch, nothing uncommitted in tracked files, not behind the remote, no
-        Foreman run in this checkout, the store converted to entries), select the sessions newer than
+        Guard (on the default branch — so no Foreman run in this checkout —, nothing uncommitted in
+        tracked files, not behind the remote, the store converted to entries), select the sessions newer than
         the watermark in `.harness/knowledge/dreaming.json` (first pass: since the last report a pass
         by hand committed, else the last 7 days), digest them,
         measure the first-attempt rate, count confidence, and split the digests into analyst batches.
@@ -26,7 +26,7 @@ import os
 import subprocess
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.realpath(__file__))  # through the ~/.claude/skills/dream junction
 sys.path.insert(0, HERE)
 import apply as applier  # noqa: E402
 import confidence  # noqa: E402
@@ -63,8 +63,9 @@ def guard(repo):
     if not default or branch != default:
         raise Refused(f"on {branch or 'a detached HEAD'}, not the default branch {default or '?'}: "
                       f"a pass lands on the default branch (ADR-050). Run `git checkout {default}`.")
-    if os.path.isdir(os.path.join(root, ".harness", "run")):
-        raise Refused(".harness/run/ exists: a Foreman run is in progress in this checkout.")
+    # A Foreman run works on its Loop Branch, so being on the default branch already means no run is
+    # live in this checkout. `.harness/run/` is no sign of one: a branch merged before its Cleanup
+    # Commit (DONE_PARTIAL) brings it to the default branch (Foreman-Proving-Ground PR #2).
     dirty = _git(root, "status", "--porcelain", "--untracked-files=no")
     store_untracked = _git(root, "status", "--porcelain", "--", STORE.replace(os.sep, "/"))
     if dirty or store_untracked:

@@ -38,7 +38,7 @@ def repo(tmp_path):
     return work
 
 
-def test_guard_refuses_another_branch_a_dirty_tree_and_a_run(repo):
+def test_guard_refuses_another_branch_and_a_dirty_tree_but_not_a_merged_run_folder(repo):
     dream.guard(str(repo))
     _git("checkout", "-q", "-b", "loop/x", cwd=repo)
     with pytest.raises(dream.Refused, match="not the default branch main"):
@@ -48,9 +48,8 @@ def test_guard_refuses_another_branch_a_dirty_tree_and_a_run(repo):
     with pytest.raises(dream.Refused, match="uncommitted"):
         dream.guard(str(repo))
     _git("checkout", "-q", "--", ".", cwd=repo)
-    (repo / ".harness" / "run").mkdir()
-    with pytest.raises(dream.Refused, match="Foreman run"):
-        dream.guard(str(repo))
+    (repo / ".harness" / "run").mkdir()  # merged with a DONE_PARTIAL branch: not a live run
+    dream.guard(str(repo))
 
 
 def test_guard_refuses_an_unconverted_store(tmp_path):

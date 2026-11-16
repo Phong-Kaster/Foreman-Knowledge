@@ -13,8 +13,9 @@ entry, `PROJECT.md` or `dreaming.json` by hand: everything is written by `dream.
 `S` below is this skill's `scripts/` folder (the base directory of this skill + `/scripts`). Run every
 script as `python -I <S>/<script> …`, with `PYTHONIOENCODING=utf-8` on Windows.
 
-**First**, bring Foreman-Knowledge up to date: `git -C <base>/../.. pull --ff-only` (this skill lives in
-Foreman-Knowledge's `skills/dream/`). If the pull fails, say why and stop.
+**First**, bring Foreman-Knowledge up to date. This skill is usually a link to Foreman-Knowledge's
+`skills/dream/`, so resolve it first: `K="$(cd <base> && pwd -P)/../.."; git -C "$K" pull --ff-only`. If
+the pull fails, say why and stop. Call the scripts by that resolved path too.
 
 The argument decides the pass: none → **repository pass**; `org` → **organisation pass**.
 
