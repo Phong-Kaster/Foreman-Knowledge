@@ -119,7 +119,11 @@ def apply(store, decisions, repository="this repository", date=None):
     text = report(writes, decisions, repository)
     date = date or datetime.date.today().isoformat()
     os.makedirs(os.path.join(store, "dreaming"), exist_ok=True)
-    with open(os.path.join(store, "dreaming", f"{date}.md"), "w", encoding="utf-8", newline="\n") as handle:
+    name, n = f"{date}.md", 1
+    while os.path.exists(os.path.join(store, "dreaming", name)):  # a second pass the same day
+        n += 1
+        name = f"{date}-{n}.md"
+    with open(os.path.join(store, "dreaming", name), "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
     return text
 

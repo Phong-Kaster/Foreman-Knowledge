@@ -77,9 +77,24 @@ def _candidates(knowledge_dir, org_dir):
             yield f".harness/org/entries/{rel}", meta
 
 
-def recall(knowledge_dir, org_dir=None, paths=(), error="", include_constraints=False):
-    """[(path, meta, reasons)] for every accepted entry that applies; Constraints only when asked
-    (the Brief already carries them verbatim, ADR-016; a check may still belong to one)."""
+RECALL_LIMIT = 8  # a Brief carries at most this many recalled entries; a long Brief gets skimmed
+
+
+def _rank(item):
+    """An error match first, then this repository before the organisation, then what helped most."""
+    rel, meta, reasons = item
+    score = meta.get("confidence") or {}
+    used = score.get("used", 0)
+    ratio = score.get("helped", 0) / used if used else 0.5  # an untried entry sits in the middle
+    return (not any(r.startswith("error") for r in reasons), rel.startswith(".harness/org/"),
+            -ratio, -used, meta["id"])
+
+
+def recall(knowledge_dir, org_dir=None, paths=(), error="", include_constraints=False,
+           limit=RECALL_LIMIT):
+    """[(path, meta, reasons)] for the accepted entries that apply, best first, at most `limit`
+    (None: all); Constraints only when asked (the Brief already carries them verbatim, ADR-016; a
+    check may still belong to one)."""
     found = []
     for rel, meta in _candidates(knowledge_dir, org_dir):
         if meta["status"] != "accepted" or (meta.get("constraint") and not include_constraints):
@@ -87,7 +102,8 @@ def recall(knowledge_dir, org_dir=None, paths=(), error="", include_constraints=
         reasons = matches(meta, paths, error)
         if reasons:
             found.append((rel, meta, reasons))
-    return found
+    found.sort(key=_rank)
+    return found if limit is None else found[:limit]
 
 
 def main(argv):
