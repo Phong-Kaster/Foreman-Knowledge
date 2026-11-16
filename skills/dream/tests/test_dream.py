@@ -119,11 +119,11 @@ def test_a_second_pass_adds_to_the_open_pull_request_and_skips_what_was_proposed
     projects.mkdir()
     first = dream.prepare(str(repo), projects=str(projects))
     _land(dict(first), {"write": [{"folder": "episodes", "meta": EPISODE, "body": "b"}]})
-    dream._remember(str(repo), "2026-11-16T10:00:00")
+    dream._remember(str(repo), "2099-01-01T00:00:00")  # later than any commit the fixture makes
     open_pr = {"number": 7, "url": "https://github.com/o/app/pull/7", "branch": first["branch"]}
     monkeypatch.setattr(dream, "open_pull_request", lambda root: open_pr)
     second = dream.prepare(str(repo), projects=str(projects))
-    assert second["branch"] == first["branch"] and second["since"] == "2026-11-16T10:00:00"
+    assert second["branch"] == first["branch"] and second["since"] == "2099-01-01T00:00:00"
     assert os.path.isfile(os.path.join(second["store"], "episodes", "tip-flake.md"))  # built on the PR
     result = _land(second, {"write": [{"folder": "episodes", "meta": dict(EPISODE, summary="Still flaky"),
                                        "body": "b2"}]})
