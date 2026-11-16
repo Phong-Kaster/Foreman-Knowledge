@@ -15,7 +15,8 @@ decides. Prefer recall: list a candidate the orchestrator may drop rather than d
    `human_turns` (what the person typed — corrections are the strongest signal), `errors` (clusters:
    `key`, `count`, `agents`, `refusal`, `sample`, `uuid`, `agent`), `files_written`, `knowledge_read`,
    `merged_commits` (work on the default branch from this session's time window), `subagents` (role,
-   task, errors; a reviewer's `verdict`).
+   task, errors; a reviewer's `verdict`; for a Worker, `brief_task`, `attempt`, `recalled` — the entry
+   ids its Brief carried — and `constraints_in_brief`).
 4. The repository itself, read-only, only to check a `path:line` you want to cite.
 
 ## What to look for
@@ -41,8 +42,11 @@ digests that a Worker took more than once (a "fix", "review fixes", "attempt 2" 
 Reviewer or Verifier sent back), name the cause in `retries`:
 
 - `missing` — no entry in the store or in the organisation covered what went wrong.
-- `not_delivered` — an entry covered it, but the Worker's Brief did not carry it (look at the Brief:
-  the Worker's first message in the digest's subagent, its Constraints and its Recalled knowledge).
+- `not_delivered` — an entry covered it, but the Worker's Brief did not carry it: the entry's id is
+  not in that subagent's `recalled` list and it is not a Constraint (`constraints_in_brief`).
+  `knowledge_read` counts files a Worker opened, not what its Brief carried: a Worker that never
+  opened an entry may still have had its summary in the Brief (the Tip run's analyst read
+  `knowledge_read` 0 as "not delivered" while both Briefs carried the lesson).
 - `ignored` — the Brief carried it and the Worker broke it anyway.
 - `new` — nothing could have known it: a first-time problem.
 
