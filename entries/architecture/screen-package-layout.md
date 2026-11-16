@@ -32,7 +32,7 @@ Each screen is one package, e.g. `photoedit/`, holding exactly:
 4. `component/` (never `components/`): every composable the screen draws, one public composable per file named with the screen prefix (`PhotoEditToolRow`); its private helpers and private `@Preview`s in the same file; related components grouped in a subfolder (`component/panel/AdjustPanel.kt`).
 5. `model/`: the screen's own enums, data classes and business types.
 
-- KDoc on every type and composable, with `@author Phong-Kaster`.
+- KDoc with `@author Phong-Kaster` on every type, function, composable and test (`code-style/kdoc-author-on-every-declaration`).
 - Never `internal`. `private` only for a composable that belongs to one screen; a composable reused by several screens is public and lives in the app's shared `ui/component/`.
 - Previews: plain `@Preview`; with a light and a dark theme, two `@Preview`s (not `@PreviewLightDark`).
 - A repository's own CLAUDE.md that says otherwise wins until the owner says to migrate it.

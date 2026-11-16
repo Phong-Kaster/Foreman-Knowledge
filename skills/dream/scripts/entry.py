@@ -11,6 +11,8 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # python -I does not add it; validate imports checks
+
 KINDS = ("episode", "lesson", "solution")
 TIERS = ("repository", "organisation")
 STATUSES = ("proposed", "accepted", "retired")
