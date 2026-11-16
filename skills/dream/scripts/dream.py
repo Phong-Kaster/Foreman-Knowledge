@@ -1,21 +1,27 @@
-"""`/dream`: the two steps of one repository Dreaming Pass that a script owns (plan D, ADR-050).
+"""`/dream`: the two steps of one repository Dreaming Pass that a script owns (plan D, ADR-050, ADR-054).
 
 The steps in between — the session analysts and the orchestrator's judgement — need a model and are
 driven by `skills/dream/SKILL.md`. Everything that can be checked or counted is done here.
 
+A pass never writes to the checkout it was started from, nor to the default branch. It works in a
+worktree of its own, based on the open Dreaming pull request when there is one (the new pass is added to
+it) or else on the remote default branch, and it ends by pushing that branch and opening (or adding to)
+the pull request. The owner reviews the knowledge on its own, apart from the run's code (ADR-054). So a
+pass can run from anywhere: from a Loop Branch at the end of a run, or from a dirty working tree.
+
     python -I dream.py prepare <repo> [--limit 20] [--days 7]
-        Guard (on the default branch — so no Foreman run in this checkout —, nothing uncommitted in
-        tracked files, not behind the remote, the store converted to entries), select the sessions newer than
-        the watermark in `.harness/knowledge/dreaming.json` (first pass: since the last report a pass
-        by hand committed, else the last 7 days), digest them,
-        measure the first-attempt rate, count confidence, and split the digests into analyst batches.
-        Everything goes to a work folder under `.git/dream/`, outside the working tree; the plan is
-        printed as JSON and kept as `plan.json` there.
+        Find the base (the open Dreaming pull request's branch, else origin's default branch), check
+        out a worktree of it under `~/.foreman/dream/<repository>/<stamp>/tree`, select the sessions newer than the
+        watermark (the base's `.harness/knowledge/dreaming.json`, or what this machine already
+        proposed, whichever is later; first pass: since the last report a pass committed, else the last
+        7 days), digest them, measure the first-attempt rate, count confidence, and split the digests
+        into analyst batches. The plan is printed as JSON and kept as `plan.json` in the work folder.
 
     python -I dream.py land <workdir> [--no-push]
-        Apply the orchestrator's `decisions.json` through apply.py (all or nothing), advance the
-        watermark, commit only `.harness/knowledge/` with the report as the body, and push the default
-        branch. A pass that learned nothing still lands, so the watermark moves.
+        Apply the orchestrator's `decisions.json` through apply.py (all or nothing) in the worktree,
+        advance the watermark, commit only `.harness/knowledge/`, push the branch and open the pull
+        request with `gh` (its body: pr_body.py), or comment the new pass on the open one. A pass that
+        changes nothing opens nothing; either way the sessions it read are not proposed again.
 
 Exit 0 on success, 1 when refused (the reason is printed), 2 on a usage error.
 """
@@ -23,6 +29,7 @@ import argparse
 import datetime
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -33,10 +40,13 @@ import confidence  # noqa: E402
 import digest  # noqa: E402
 import entry  # noqa: E402
 import metrics  # noqa: E402
+import pr_body  # noqa: E402
 
 STORE = os.path.join(".harness", "knowledge")
 STATE = "dreaming.json"
+PROPOSED = "proposed.json"  # in <git-common-dir>/dream/: this machine's record of sessions already proposed
 BATCH_BYTES = 60_000  # what one Sonnet analyst reads comfortably: two to six digests
+BRANCH_PREFIX = "dream/"
 
 
 class Refused(Exception):
@@ -49,6 +59,16 @@ def _git(repo, *args, check=True):
     if check and out.returncode != 0:
         raise Refused(f"git {' '.join(args)} failed: {out.stderr.strip() or out.stdout.strip()}")
     return out.stdout.strip()
+
+
+def _gh(cwd, *args):
+    """(stdout, error) of a `gh` call; stdout is None when it failed or gh is missing."""
+    try:
+        out = subprocess.run(["gh", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8",
+                             errors="replace", timeout=180)
+    except (OSError, subprocess.SubprocessError) as error:
+        return None, str(error)
+    return (out.stdout.strip() if out.returncode == 0 else None), out.stderr.strip()
 
 
 def _now():
@@ -76,32 +96,52 @@ def update_knowledge(root=KNOWLEDGE):
     return ""
 
 
+def language():
+    """The language the pull request is written in: `language` in ~/.foreman/config.json, else English."""
+    import dream_org  # noqa: E402  (imports this module)
+    return dream_org.read_config().get("language") or "en"
+
+
+def open_pull_request(root):
+    """This repository's open Dreaming pull request, {number, url, branch}, or None.
+
+    A second pass before the owner merged the first adds to it, so the owner never reviews two requests
+    that both rewrite PROJECT.md and dreaming.json."""
+    out, _ = _gh(root, "pr", "list", "--state", "open", "--json", "number,url,headRefName", "--limit", "100")
+    if not out:
+        return None
+    for pr in json.loads(out):
+        if pr.get("headRefName", "").startswith(BRANCH_PREFIX) and not pr["headRefName"].startswith("dream/org-"):
+            return {"number": pr["number"], "url": pr["url"], "branch": pr["headRefName"]}
+    return None
+
+
+def _converted(root, ref):
+    folders = _git(root, "ls-tree", "-d", "--name-only", ref, STORE.replace(os.sep, "/") + "/", check=False)
+    return any(line.rsplit("/", 1)[-1] in ("lessons", "episodes", "solutions") for line in folders.split("\n"))
+
+
 def guard(repo):
-    """The checkout a pass may land on, or Refused with the reason. Returns (root, default branch)."""
+    """Where a pass starts from, or Refused with the reason:
+    (root, default branch, base commit, open pull request or None)."""
     root = _git(repo, "rev-parse", "--show-toplevel")
     default = digest.default_branch(root).split("/", 1)[-1]
-    branch = _git(root, "branch", "--show-current")
-    if not default or branch != default:
-        raise Refused(f"on {branch or 'a detached HEAD'}, not the default branch {default or '?'}: "
-                      f"a pass lands on the default branch (ADR-050). Run `git checkout {default}`.")
-    # A Foreman run works on its Loop Branch, so being on the default branch already means no run is
-    # live in this checkout. `.harness/run/` is no sign of one: a branch merged before its Cleanup
-    # Commit (DONE_PARTIAL) brings it to the default branch (Foreman-Proving-Ground PR #2).
-    dirty = _git(root, "status", "--porcelain", "--untracked-files=no")
-    store_untracked = _git(root, "status", "--porcelain", "--", STORE.replace(os.sep, "/"))
-    if dirty or store_untracked:
-        raise Refused("uncommitted changes:\n" + (dirty or store_untracked) +
-                      "\nCommit or stash them first; a pass commits only its own work.")
+    if not default:
+        raise Refused("cannot tell this repository's default branch: no origin/HEAD, no main, no master.")
+    pr = None
     if _git(root, "remote", check=False):
-        _git(root, "fetch", "-q", "origin", default, check=False)
-        behind = _git(root, "rev-list", "--count", f"HEAD..origin/{default}", check=False)
-        if behind and behind != "0":
-            raise Refused(f"{default} is {behind} commit(s) behind origin. Run `git pull --ff-only`.")
-    store = os.path.join(root, STORE)
-    if not any(os.path.isdir(os.path.join(store, f)) for f in ("lessons", "episodes", "solutions")):
-        raise Refused(f"{STORE} is not converted to entries yet. Run once:\n"
-                      f"  python -I {os.path.join(HERE, 'convert.py')} {store}")
-    return root, default
+        _git(root, "fetch", "-q", "origin", default)
+        pr = open_pull_request(root)
+        if pr:
+            _git(root, "fetch", "-q", "origin", pr["branch"])
+        base = _git(root, "rev-parse", f"origin/{pr['branch'] if pr else default}")
+    else:
+        base = _git(root, "rev-parse", default)
+    if not _converted(root, base):
+        raise Refused(f"{STORE} on {default} is not converted to entries yet. Run once, on {default}:\n"
+                      f"  python -I {os.path.join(HERE, 'convert.py')} {os.path.join(root, STORE)}\n"
+                      "then commit and push it.")
+    return root, default, base, pr
 
 
 def read_state(store):
@@ -112,10 +152,51 @@ def read_state(store):
         return json.load(handle)
 
 
-def _last_pass(root):
+def _dream_dir(root):
+    """Where this repository's record of proposed sessions lives: inside .git, written by scripts only."""
+    return os.path.join(_git(root, "rev-parse", "--path-format=absolute", "--git-common-dir"), "dream")
+
+
+def _work_root(root):
+    """Where a pass's work folders go: outside the repository, because Claude Code refuses every agent
+    write under `.git/` and the analysts and the orchestrator write their findings and decisions there
+    (the first headless pass, Foreman-Proving-Ground 2026-11-16, could not save either)."""
+    import dream_org  # noqa: E402  (imports this module)
+    return os.path.join(os.path.dirname(dream_org.config_path()), "dream", os.path.basename(root))
+
+
+def _drop_stale_trees(root, work_root):
+    """Worktrees an earlier pass left when it never landed: removed, so a branch is never held twice."""
+    prefix = os.path.normcase(os.path.abspath(work_root))
+    for line in _git(root, "worktree", "list", "--porcelain", check=False).splitlines():
+        if line.startswith("worktree "):
+            path = line[len("worktree "):].strip()
+            if os.path.normcase(os.path.abspath(path)).startswith(prefix):
+                _drop_tree(root, path)
+
+
+def proposed(root):
+    """The newest session this machine already put in a pull request, merged, open or closed."""
+    path = os.path.join(_dream_dir(root), PROPOSED)
+    if not os.path.isfile(path):
+        return ""
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle).get("watermark", "")
+
+
+def _remember(root, watermark):
+    if not watermark or watermark <= proposed(root):
+        return
+    os.makedirs(_dream_dir(root), exist_ok=True)
+    with open(os.path.join(_dream_dir(root), PROPOSED), "w", encoding="utf-8", newline="\n") as handle:
+        json.dump({"watermark": watermark}, handle)
+        handle.write("\n")
+
+
+def _last_pass(tree):
     """When the last pass landed, for a store dreamed before dreaming.json existed (a pass by hand):
     the commit time of the newest report, in UTC. Empty when there is none."""
-    epoch = _git(root, "log", "-1", "--format=%ct", "--", STORE.replace(os.sep, "/") + "/dreaming",
+    epoch = _git(tree, "log", "-1", "--format=%ct", "--", STORE.replace(os.sep, "/") + "/dreaming",
                  check=False)
     if not epoch.isdigit():
         return ""
@@ -139,14 +220,34 @@ def batches(index, digest_dir, limit_bytes=BATCH_BYTES):
     return groups
 
 
+def _branch_name(root, pr):
+    if pr:
+        return pr["branch"]
+    name = BRANCH_PREFIX + _now().strftime("%Y-%m-%d")
+    taken = _git(root, "rev-parse", "--verify", "-q", name, check=False) or \
+        (_git(root, "remote", check=False) and _git(root, "ls-remote", "--heads", "origin", name, check=False))
+    return name + "-" + _now().strftime("%H%M%S") if taken else name
+
+
+def _drop_tree(root, tree):
+    _git(root, "worktree", "remove", "--force", tree, check=False)
+    if os.path.isdir(tree):
+        shutil.rmtree(tree, ignore_errors=True)
+    _git(root, "worktree", "prune", check=False)
+
+
 def prepare(repo, limit=20, days=7, projects=None):
-    root, default = guard(repo)
-    store = os.path.join(root, STORE)
-    state = read_state(store)
-    since = state.get("watermark") or _last_pass(root) or         (_now() - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
+    root, default, base, pr = guard(repo)
     stamp = _now().strftime("%Y%m%dT%H%M%S-%fZ")
-    common = _git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    workdir = os.path.join(common, "dream", stamp)
+    _drop_stale_trees(root, _work_root(root))
+    workdir = os.path.join(_work_root(root), stamp)
+    tree = os.path.join(workdir, "tree")
+    os.makedirs(workdir)
+    _git(root, "worktree", "add", "-q", "--detach", tree, base)
+    store = os.path.join(tree, STORE)
+    state = read_state(store)
+    since = max(state.get("watermark") or "", proposed(root)) or _last_pass(tree) or \
+        (_now() - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
     digest_dir = os.path.join(workdir, "digests")
     index = digest.run(root, digest_dir, since, limit, projects)
     digests = confidence.load_digests(digest_dir)
@@ -154,15 +255,17 @@ def prepare(repo, limit=20, days=7, projects=None):
     scored = confidence.score(store, digests)
     with open(os.path.join(workdir, "confidence.json"), "w", encoding="utf-8", newline="\n") as handle:
         json.dump(scored, handle, indent=1)
-    knowledge = KNOWLEDGE
     import dream_org  # noqa: E402  (imports this module)
     dream_org.register(root)
     plan = {
         "repo": root.replace("\\", "/"), "repository": os.path.basename(root), "default_branch": default,
-        "head": _git(root, "rev-parse", "HEAD"), "workdir": workdir.replace("\\", "/"),
+        "base": base, "branch": _branch_name(root, pr), "open_pr": pr, "language": language(),
+        "code_ref": _git(root, "rev-parse", "HEAD"),
+        "code_branch": _git(root, "branch", "--show-current", check=False) or default,
+        "workdir": workdir.replace("\\", "/"), "tree": tree.replace("\\", "/"),
         "store": store.replace("\\", "/"), "since": since, "watermark": index["watermark"],
         "sessions": index["digested"], "available": index["available"],
-        "steering": os.path.join(knowledge, "DREAMING.md").replace("\\", "/"),
+        "steering": os.path.join(KNOWLEDGE, "DREAMING.md").replace("\\", "/"),
         "analyst_prompt": os.path.join(HERE, "..", "prompts", "session-analyst.md").replace("\\", "/"),
         "orchestrator_prompt": os.path.join(HERE, "..", "prompts", "orchestrator.md").replace("\\", "/"),
         "batches": batches(index, digest_dir),
@@ -183,13 +286,39 @@ def _rate_line(rate):
                if rate["retried"] else "") + ").")
 
 
+def _before(writes):
+    """{path: (meta, body)} on the base branch of every entry the pass changes or retires."""
+    return {path: entry.load(path) for path, _, _, action in writes
+            if action in ("updated", "retired") and os.path.isfile(path)}
+
+
+def _publish(plan, root, tree, title, body_path, push):
+    """Push the pass's commit and open (or add to) the pull request. Returns the request's link, or a
+    line saying what to do by hand; the branch stays pushed either way."""
+    branch, pr = plan["branch"], plan.get("open_pr")
+    if not (push and _git(root, "remote", check=False)):
+        _git(root, "branch", "-f", branch, _git(tree, "rev-parse", "HEAD"))
+        return None
+    _git(tree, "push", "-q", "origin", f"HEAD:refs/heads/{branch}")
+    if pr:
+        out, error = _gh(tree, "pr", "comment", str(pr["number"]), "--body-file", body_path)
+        return pr["url"] if out is not None else f"{pr['url']} (pushed; the comment failed: {error})"
+    out, error = _gh(tree, "pr", "create", "--base", plan["default_branch"], "--head", branch,
+                     "--title", title, "--body-file", body_path)
+    if out:
+        return out.split()[-1]
+    return (f"(branch {branch} pushed; `gh pr create` failed: {error}. Open it with: gh pr create "
+            f"--base {plan['default_branch']} --head {branch} --body-file {body_path})")
+
+
 def land(workdir, push=True):
     with open(os.path.join(workdir, "plan.json"), encoding="utf-8") as handle:
         plan = json.load(handle)
-    root = plan["repo"]
-    root_now, default = guard(root)
-    if _git(root_now, "rev-parse", "HEAD") != plan["head"]:
-        raise Refused("HEAD moved since `prepare`; run `prepare` again so the pass judges what is there now.")
+    root, tree, store = plan["repo"], plan["tree"], plan["store"]
+    if not os.path.isdir(tree):
+        raise Refused(f"the pass's worktree {tree} is gone; run `prepare` again.")
+    if _git(tree, "rev-parse", "HEAD") != plan["base"] or _git(tree, "status", "--porcelain"):
+        raise Refused(f"the pass's worktree {tree} was changed by hand; run `prepare` again.")
     decisions_path = os.path.join(workdir, "decisions.json")
     decisions = {}
     if os.path.isfile(decisions_path):
@@ -197,38 +326,49 @@ def land(workdir, push=True):
             decisions = json.load(handle)
     elif plan["sessions"]:
         raise Refused(f"no decisions.json in {workdir}: the orchestrator has not judged this pass yet.")
-    store = plan["store"]
-    decisions.setdefault("report", {})["first_attempt"] = plan["metrics"]
     try:
-        report = applier.apply(store, decisions, plan["repository"])
+        writes = applier.plan(store, decisions)
     except entry.EntryError as error:
         raise Refused(f"apply.py refused the decisions, nothing was written:\n{error}")
+    rate = _rate_line(plan["metrics"])
+    if not writes:
+        _remember(root, plan["watermark"])
+        _drop_tree(root, tree)
+        return {"commit": None, "pr": None, "subject": "nothing to propose", "rate": rate,
+                "report": f"Read {plan['sessions']} session(s); nothing to change. They will not be read again."}
+    before = _before(writes)
+    decisions.setdefault("report", {})["first_attempt"] = plan["metrics"]
+    report = applier.apply(store, decisions, plan["repository"])
     state = read_state(store)
-    state["watermark"] = plan["watermark"] or state.get("watermark", "")
+    state["watermark"] = max(plan["watermark"] or "", state.get("watermark", ""))
     state.setdefault("passes", []).append({
         "date": _now().strftime("%Y-%m-%d"), "since": plan["since"], "watermark": state["watermark"],
         "sessions": plan["sessions"], "written": len(decisions.get("write", [])),
         "retired": len(decisions.get("retire", [])), "first_attempt": plan["metrics"].get("rate"),
-        "tasks": plan["metrics"].get("tasks")})
+        "tasks": plan["metrics"].get("tasks"), "from": plan["code_branch"]})
     with open(os.path.join(store, STATE), "w", encoding="utf-8", newline="\n") as handle:
         json.dump(state, handle, indent=1)
         handle.write("\n")
     written = len(decisions.get("write", []))
     subject = (f"chore(dream): learn from {plan['sessions']} session(s), "
                f"{written} entr{'y' if written == 1 else 'ies'} written")
-    message = subject + "\n\n" + _rate_line(plan["metrics"]) + "\n\n" + report.strip() + "\n"
-    _git(root, "add", "--", STORE.replace(os.sep, "/"))
     message_path = os.path.join(workdir, "commit-message.txt")
     with open(message_path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(message)
-    _git(root, "commit", "-q", "-F", message_path)
-    sha = _git(root, "rev-parse", "--short", "HEAD")
-    pushed = False
-    if push and _git(root, "remote", check=False):
-        _git(root, "push", "-q", "origin", default)
-        pushed = True
-    return {"commit": sha, "pushed": pushed, "subject": subject, "report": report,
-            "rate": _rate_line(plan["metrics"])}
+        handle.write(subject + "\n\n" + rate + "\n\n" + report.strip() + "\n")
+    _git(tree, "add", "--", STORE.replace(os.sep, "/"))
+    _git(tree, "commit", "-q", "-F", message_path)
+    sha = _git(tree, "rev-parse", "--short", "HEAD")
+    title = pr_body.title(plan, writes, plan.get("language", "en"))
+    body_path = os.path.join(workdir, "pull-request.md")
+    with open(body_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(pr_body.render(plan, decisions, writes, before, plan.get("language", "en")))
+    try:
+        pr = _publish(plan, root, tree, title, body_path, push)
+    finally:
+        _drop_tree(root, tree)
+    _remember(root, plan["watermark"])
+    return {"commit": sha, "branch": plan["branch"], "pr": pr, "title": title, "subject": subject,
+            "body": body_path.replace("\\", "/"), "report": report, "rate": rate}
 
 
 def main(argv):
@@ -251,7 +391,10 @@ def main(argv):
             print(json.dumps(prepare(args.repo, args.limit, args.days, args.projects), indent=1))
         else:
             result = land(args.workdir, push=not args.no_push)
-            print(f"{result['commit']} {result['subject']}" + (" (pushed)" if result["pushed"] else ""))
+            if result["commit"]:
+                print(f"{result['commit']} {result['subject']} on {result['branch']}")
+            if result.get("pr"):
+                print(f"Pull request: {result['pr']}")
             print(result["rate"])
             print(result["report"])
     except Refused as reason:

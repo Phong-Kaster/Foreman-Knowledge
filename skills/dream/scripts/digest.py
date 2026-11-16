@@ -385,6 +385,19 @@ def _last_stamp(path):
     return last
 
 
+# A headless pass opens with `{"type":"queue-operation", …, "content":"/dream"}`; its first user record,
+# `<command-name>/dream</command-name>`, comes about 28 KB in, after the account and tool records
+# (Foreman-Proving-Ground, 2026-11-16: an 8 KB look saw neither and the next pass digested three passes).
+DREAMING_SESSION = re.compile(r'"content":"/dream(?:\s[^"]*)?"|<command-name>/dream</command-name>')
+
+
+def _is_dreaming(path):
+    """A Dreaming Pass's own session: it ran in this repository (since ADR-054, at the end of every
+    run), but it is about the notebook, not the code, and must not teach the next pass."""
+    with open(path, encoding="utf-8", errors="ignore") as handle:
+        return bool(DREAMING_SESSION.search(handle.read(65536)))
+
+
 def select(folders, since="", limit=20):
     """Session files whose last record is after `since`, oldest first, at most `limit`."""
     candidates = []
@@ -393,7 +406,7 @@ def select(folders, since="", limit=20):
             if name.endswith(".jsonl"):
                 path = os.path.join(folder, name)
                 stamp = _last_stamp(path)
-                if stamp and stamp > since:
+                if stamp and stamp > since and not _is_dreaming(path):
                     candidates.append((stamp, path))
     candidates.sort()
     return candidates[:limit], len(candidates)

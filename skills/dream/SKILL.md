@@ -1,6 +1,6 @@
 ---
 name: dream
-description: Run a Dreaming Pass. `/dream` reads the Claude Code sessions of the current repository since the last pass and curates its `.harness/knowledge/` (Episodes, Lessons, Solutions; confidence and forgetting), commits and pushes it on the default branch. `/dream org` proposes the generic lessons of every dreamed repository to Foreman-Knowledge as a pull request. Use when the user says /dream, "dream", "chạy dreaming", or asks to learn from past Foreman runs.
+description: Run a Dreaming Pass. `/dream` reads the Claude Code sessions of the current repository since the last pass and curates its `.harness/knowledge/` (Episodes, Lessons, Solutions; confidence and forgetting) and proposes it as a pull request of its own, apart from the code; Foreman runs it at the end of every run. `/dream org` proposes the generic lessons of every dreamed repository to Foreman-Knowledge as a pull request. Use when the user says /dream, "dream", "chạy dreaming", or asks to learn from past Foreman runs.
 ---
 
 # Dreaming Pass
@@ -11,8 +11,10 @@ entry, `PROJECT.md` or `dreaming.json` by hand: everything is written by `dream.
 `dream_org.py land`, all or nothing.
 
 `S` below is this skill's `scripts/` folder: the base directory of this skill + `/scripts`, exactly as
-given (a link is fine). Run every script as `python -I <S>/<script> …`, with `PYTHONIOENCODING=utf-8`
-on Windows. Do not resolve the link or pull Foreman-Knowledge yourself: `prepare` does both.
+given (a link is fine). Run every script as one plain command, `python -I <S>/<script> …`: no `cd`, no
+environment prefix, no pipe (the scripts print UTF-8 themselves, and a headless pass is allowed exactly
+`python …`, `git …` and `gh …`). Do not resolve the link or pull Foreman-Knowledge yourself: `prepare`
+does both. The work folder (`workdir`) is outside the repository, under `~/.foreman/dream/`.
 
 The argument decides the pass: none → **repository pass**; `org` → **organisation pass**.
 
@@ -20,20 +22,27 @@ The argument decides the pass: none → **repository pass**; `org` → **organis
 
 ## Repository pass (`/dream`)
 
+A pass never writes to the checkout it starts from, nor to the default branch: `prepare` checks out
+a worktree of its own (`tree`, based on the open Dreaming pull request, else on origin's default
+branch), and `land` commits there, pushes a `dream/…` branch and opens the pull request (ADR-054). So
+it may start from any branch, a Loop Branch at the end of a run included, with a dirty tree.
+
 1. **Prepare.** In the repository's root: `python -I <S>/dream.py prepare .`
    - It prints `Refused: …` → tell the human the reason in their words and the command it names. Stop.
    - It prints the plan (JSON, also at `<workdir>/plan.json`). Keep `workdir`, `batches`,
-     `analyst_prompt`, `orchestrator_prompt`, `steering`, `store`, `metrics`, `confidence`,
-     `retire_candidates` and `decisions`.
+     `analyst_prompt`, `orchestrator_prompt`, `steering`, `store`, `code_ref`, `language`, `metrics`,
+     `confidence`, `retire_candidates` and `decisions`.
    - `batches` is empty → write `{}` to `decisions` and go to step 4.
 
 2. **Analyse.** Dispatch one Agent per batch, **all in one message** so they run in parallel, each
    with `model: "sonnet"` and this prompt (fill the brackets):
 
    > Follow `<analyst_prompt>` exactly; it is your whole instruction. The Steering File is
-   > `<steering>`; the store is `<store>` (read its `PROJECT.md` first). Your digests: `<the batch's
-   > files, one per line>`. Write your answer, and nothing else, to `<workdir>/findings-<n>.json`, then
-   > check it parses as the prompt says. Write no other file.
+   > `<steering>`; the store is `<store>` (read its `PROJECT.md` first). The code is at commit
+   > `<code_ref>`: read a file with one `git -C <repo> show <code_ref>:<path>` per file, no loop or pipe.
+   > Your digests: `<the batch's files, one per line>`. Write your answer, and nothing else, to
+   > `<workdir>/findings-<n>.json` with the Write tool, then check it parses as the prompt says. Write no
+   > other file.
 
    Wait for every analyst. A findings file that does not parse: fix the JSON yourself (it is data,
    not judgement) or drop that batch and say so in the report's `dropped`.
@@ -47,15 +56,19 @@ The argument decides the pass: none → **repository pass**; `org` → **organis
    - Put the analysts' `retries` in `report.retry_causes`, `foreman_suggestions` in
      `report.foreman_suggestions`, generic findings in `report.organisation_candidates` (rewritten
      with no path, file:line, commit or feature name).
+   - Give every `write` and `retire` a `why`, and the report a `summary`, in `language`, for a
+     reviewer who did not follow the run (the orchestrator prompt says how).
    Write the result to `<decisions>`.
 
 4. **Land.** `python -I <S>/dream.py land <workdir>`
    - `Refused: apply.py refused …` → nothing was written. Fix the named entries in `decisions.json`
      and run `land` again.
-   - `Refused: HEAD moved …` → run the pass again from step 1.
-   - Success prints the commit, the first-attempt rate and the report.
+   - `Refused: … worktree …` → run the pass again from step 1.
+   - Success prints the commit and branch, `Pull request: <link>` (a new one, or the open one the pass
+     was added to), the first-attempt rate and the report. Nothing to change → no pull request.
 
-5. **Tell the human**, in their language: the commit and that it was pushed; the first-attempt rate
+5. **Tell the human**, in their language: the pull request link (or that nothing needed changing),
+   and that merging it is what briefs the next Workers with it; the first-attempt rate
    and which tasks needed a second attempt and why (`missing` / `not_delivered` / `ignored` / `new`);
    what was added, edited, retired; the organisation candidates (they go out with `/dream org`); the
    Foreman suggestions. End with the one next step.
@@ -90,8 +103,10 @@ The argument decides the pass: none → **repository pass**; `org` → **organis
 
 ## Never
 
-- Never write a file under `.harness/knowledge/` or `entries/` yourself, and never commit or push
-  anything the scripts did not.
+- Never write a file under `.harness/knowledge/` or `entries/` yourself (in the checkout or in the
+  pass's worktree), and never commit, push or open a pull request the scripts did not.
+- Run headless (Foreman starts `claude -p /dream` at the end of a run), there is nobody to ask: never
+  wait for an answer; a refusal ends the pass with its reason as the last line.
 - Never put a finding about Foreman's own mechanics (guards, refusals, the shell rule, wrappers) into
   an entry: it is a Foreman suggestion.
 - Never propose a Solution without a merged commit on the default branch.

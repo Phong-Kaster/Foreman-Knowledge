@@ -26,9 +26,13 @@ Install once, as a link so it always runs this checkout's latest `main` (Windows
 mklink /J "%USERPROFILE%\.claude\skills\dream" "D:\Valve\Personal\Foreman-Knowledge\skills\dream"
 ```
 
-- `/dream` in a repository that uses Foreman, on its default branch: learns from its sessions since the
-  last pass, commits `.harness/knowledge/` and pushes. The first pass starts where the last pass by
-  hand ended, else 7 days back; at most 20 sessions per pass.
+- `/dream` in a repository that uses Foreman, from any branch: learns from its sessions since the last
+  pass and proposes the changes to `.harness/knowledge/` as a pull request of its own (`dream/<date>`),
+  written for a reviewer who did not follow the run, never touching your checkout or default branch.
+  A second pass before you merge adds to the same request. Foreman runs it by itself at the end of every
+  run that ends `DONE` or `DONE_PARTIAL` (Foreman ADR-054). The first pass starts where the last pass
+  ended, else 7 days back; at most 20 sessions per pass. The request is in `language` from
+  `~/.foreman/config.json` (`en` by default, `vi`).
 - `/dream org` anywhere: proposes the generic lessons of every dreamed repository here, as a pull
   request on a `dream/org-<date>` branch. You merge or close it.
 
@@ -50,7 +54,8 @@ skills/dream/tests/           pytest; fixtures are real transcript lines copied 
 | `entry.py validate <dir>` | Validates every entry under a folder; exit 1 on any error. All writes go through `entry.write`. |
 | `digest.py <repo> <out> [--days N] [--limit N]` | One ≤ 30 KB JSON digest per session of a repository (worktrees included), plus `index.json` with the watermark. |
 | `metrics.py <digest_dir>` | The first-attempt rate. |
-| `dream.py prepare <repo>` / `land <workdir>` | `/dream`'s script steps: guard, select after the watermark, digest, measure, score, batch; then apply, commit, push. |
+| `dream.py prepare <repo>` / `land <workdir>` | `/dream`'s script steps: a worktree on the open Dreaming request or `origin/<default>`, select after the watermark, digest, measure, score, batch; then apply, commit, push the `dream/` branch, open or add to the pull request. |
+| `pr_body.py` | The Dreaming pull request's title and body, rendered from what the pass writes and the orchestrator's reasons (English or Vietnamese). |
 | `dream_org.py prepare` / `land <workdir>` | `/dream org`'s script steps: gather each repository's candidates once; then validate, branch, commit, open the pull request. |
 | `confidence.py <knowledge_dir> <digest_dir>` | Used / helped per entry; retire candidates (used ≥ 5, helped < 30%). |
 | `project.py generate <knowledge_dir>` | Rebuilds a consumer's `PROJECT.md` from its entries. Never edit `PROJECT.md` by hand. |
