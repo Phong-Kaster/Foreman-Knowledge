@@ -14,6 +14,9 @@
     "errors": [
       "evidence file is empty",
       "zero tests ran"
+    ],
+    "paths": [
+      "**/evidence/**"
     ]
   },
   "author": "dreaming",
