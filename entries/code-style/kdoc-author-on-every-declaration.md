@@ -24,6 +24,9 @@
     },
     {
       "note": "Foreman-Proving-Ground: the Calculator run's reviewer blocked a phase for it (2026-11-13); the Tip run's compile check caught it at TipCalculator.kt:80"
+    },
+    {
+      "note": "Photo-Edit-Toolbox-knowledge, report 2026-11-17: a Worker added functions without KDoc although the Brief carried the Constraint, caught by the compile check; organisation candidate: bring the whole KDoc of a touched declaration to the required form"
     }
   ],
   "check": "kdoc_author"
@@ -41,3 +44,5 @@ fun perPerson(total: BigDecimal, people: Int): BigDecimal = ...
 ```
 
 A companion object needs none. Annotations may sit between the KDoc and the declaration.
+
+When a diff touches an older declaration whose KDoc is missing, one-line or lacks the tag, bring that whole KDoc to this form in the same diff, rather than leaving it for a review to send back.
