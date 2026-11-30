@@ -118,7 +118,8 @@ def organisation_index(root=KNOWLEDGE):
     found = []
     for path, meta, _ in entry.load_all(os.path.join(root, "entries")):
         area = os.path.basename(os.path.dirname(path))
-        found.append({"area": area, "id": meta["id"], "status": meta["status"], "summary": meta["summary"]})
+        found.append({"area": area, "id": meta["id"], "status": meta["status"], "summary": meta["summary"],
+                      "scope": meta.get("scope") or []})
     return found
 
 

@@ -99,6 +99,10 @@ def keep_owner(path, meta):
     Dreaming may extend a rule the owner set — its evidence goes in `sources` — but the rule stays
     `author: human`. The organisation pass of 2026-11-16 rewrote kotlin-no-trailing-lambda as
     `dreaming` when it added one paragraph (Foreman-Knowledge PR #8).
+
+    A `scope` the entry already has is kept when the new text names none: the organisation pass is
+    shown each entry's summary, not its frontmatter, so an edit would otherwise drop the scope and
+    send the entry back to every repository (Foreman ADR-058). Naming a scope changes it.
     """
     if os.path.exists(path):
         try:
@@ -106,7 +110,9 @@ def keep_owner(path, meta):
         except EntryError:
             return meta
         if old.get("author") == "human" and meta.get("author") != "human":
-            return dict(meta, author="human")
+            meta = dict(meta, author="human")
+        if old.get("scope") and "scope" not in meta:
+            meta = dict(meta, scope=old["scope"])
     return meta
 
 
@@ -190,6 +196,14 @@ def validate(meta, body):
             problems.append(f"'check' {meta['check']!r} is not one of {', '.join(sorted(checks.CHECKS))}")
         if not (meta.get("when") or {}).get("paths"):
             problems.append("an entry with a 'check' needs 'when.paths': the files the check runs on")
+    if "scope" in meta:
+        scope = meta["scope"]
+        if meta.get("tier") != "organisation":
+            problems.append("only an organisation entry has a 'scope': a repository entry already "
+                            "reaches one repository")
+        if not isinstance(scope, list) or not scope or not all(isinstance(x, str) and ID.match(x)
+                                                               for x in scope):
+            problems.append("'scope' must be a non-empty list of kebab-case names, such as [\"ads\"]")
     if meta.get("status") == "retired" and not meta.get("retired_because"):
         problems.append("a retired entry needs 'retired_because'")
     for key in ("sources", "commits", "cites"):

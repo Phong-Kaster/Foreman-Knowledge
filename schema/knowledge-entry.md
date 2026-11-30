@@ -46,6 +46,7 @@ because the build stops at the first non-exhaustive `when`; instead grep the enu
 | `author` | yes | `dreaming` · `engine` · `human` | who wrote this version |
 | `constraint` | lessons only | `true` | injected verbatim into every Worker Brief (Foreman ADR-016); needs no `when` |
 | `order` | constraints only | integer | position in the generated Constraints block |
+| `scope` | organisation only, optional | non-empty list of kebab-case names (`ads`, `imaging`, `media3`) | the kinds of app the entry holds in; absent, it holds in every app (see Scope) |
 | `sources` | no | list of objects (`session`, `agent`, `uuid`, or `note`) | the transcripts or documents behind it |
 | `commits` | repository solutions: yes; organisation: never | list of SHAs | the merged commits a Solution was learned from (ADR-050: only merged work teaches) |
 | `evidence` | no | object of counts and dates | how often and where it was met — strength, never a gate |
@@ -61,6 +62,24 @@ because the build stops at the first non-exhaustive `when`; instead grep the enu
 its `when.paths` are generic globs (starting `**` or `*`), and it names no repository's source path
 (`com/<owner>/<app>/`). A library's dotted name (`com.google.android.material`) is allowed. An
 organisation Solution needs no `commits`; its evidence is the repository entries in `sources`.
+
+## Scope
+
+Some organisation knowledge is true in every app that has a certain part and meaningless elsewhere:
+the "Ad" badge on rewarded-locked content needs rewarded ads, a Media3 lesson needs Media3. Their
+globs cannot say so — the ad-badge entry triggers on `**/*Reward*.kt`, the Media3 ones on `**/*.kt` —
+so before scopes they came back in Kanso (no ads) and for a notification file. Measured 2026-11-19:
+recall for `ReminderNotification.kt` returned an imaging and a Media3 entry, neither related.
+
+An organisation entry with a `scope` reaches only a repository that declared at least one of those
+scopes; an entry without one reaches every repository. A repository declares its scopes in the
+owner's `~/.foreman/config.json` (`"scopes": {"<repository root>": ["ads"]}`); `/foreman` writes them
+to `.harness/org/SCOPES` at launch, and `knowledge.py recall` and `check` read that file. A repository
+that declared nothing gets only unscoped entries (decided by the owner, 2026-11-30; Foreman ADR-058).
+
+Give a scope only when the rule is about a part some apps lack. A rule about how to write Kotlin, test,
+or document holds everywhere and has none. Reuse a scope already in use before inventing one. An edit
+by the organisation pass keeps the scope an entry has unless it names another (`entry.keep_owner`).
 
 ## Body
 

@@ -91,6 +91,9 @@ it may start from any branch, a Loop Branch at the end of a run included, with a
    - an **edit** of an existing organisation entry (same `area` and `id`, the full new text) rather
      than a near-duplicate;
    - a **retirement** only for a reason the schema names.
+   Give a `scope` (the schema's Scope section) only when the rule needs a part some apps lack (`ads`,
+   `imaging`, `media3`), reusing a scope `material.json`'s index already shows; an edit that names no
+   scope keeps the entry's own.
    Evidence strength (repositories, occurrences) goes in each entry's `evidence`; it is shown to the
    owner, not a gate. Write `{"write": [...], "retire": [...], "report": {"proposed_from": [...],
    "dropped": [...]}}` to `<decisions>`.

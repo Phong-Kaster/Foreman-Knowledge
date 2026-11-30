@@ -7,7 +7,14 @@ picks by kind of task (`when.tasks`) from the index itself, which needs meaning 
 
 Constraints are left out: the Brief already carries every one of them verbatim (ADR-016).
 
-    python -I match.py <knowledge_dir> [--org <org_entries_dir>] [--paths FILE ...] [--error-file F]
+An organisation entry with a `scope` (["ads"]) reaches only a repository that declared one of those
+scopes; an entry with none reaches every repository. The repository's scopes are the SCOPES file
+beside the organisation's entries (`.harness/org/SCOPES`, written by /foreman from the owner's
+`~/.foreman/config.json`), or `--scopes`. No file means no scopes: only unscoped entries reach it
+(Foreman ADR-058).
+
+    python -I match.py <knowledge_dir> [--org <org_entries_dir>] [--scopes a,b] [--paths FILE ...]
+                       [--error-file F]
 """
 import argparse
 import os
@@ -77,6 +84,35 @@ def _candidates(knowledge_dir, org_dir):
             yield f".harness/org/entries/{rel}", meta
 
 
+SCOPES_FILE = "SCOPES"
+
+
+def parse_scopes(text):
+    """The scope names in a SCOPES file or a --scopes value: separated by commas, spaces or lines,
+    lower-cased; '#' starts a comment."""
+    names = set()
+    for line in (text or "").splitlines():
+        for name in re.split(r"[,\s]+", line.split("#", 1)[0]):
+            if name:
+                names.add(name.lower())
+    return names
+
+
+def read_scopes(org_dir):
+    """The scopes this repository declared: the SCOPES file beside `org_dir` (`.harness/org/SCOPES`
+    next to `.harness/org/entries/`). Missing file or no organisation: no scopes."""
+    if not org_dir:
+        return set()
+    path = os.path.join(os.path.dirname(os.path.normpath(org_dir)), SCOPES_FILE)
+    return parse_scopes(entry.read_text(path)) if os.path.isfile(path) else set()
+
+
+def in_scope(meta, scopes):
+    """True when the entry reaches a repository with these scopes: it has no scope, or shares one."""
+    wanted = meta.get("scope")
+    return not wanted or bool({name.lower() for name in wanted} & set(scopes))
+
+
 RECALL_LIMIT = 8  # a Brief carries at most this many recalled entries; a long Brief gets skimmed
 
 
@@ -91,13 +127,17 @@ def _rank(item):
 
 
 def recall(knowledge_dir, org_dir=None, paths=(), error="", include_constraints=False,
-           limit=RECALL_LIMIT):
+           limit=RECALL_LIMIT, scopes=None):
     """[(path, meta, reasons)] for the accepted entries that apply, best first, at most `limit`
     (None: all); Constraints only when asked (the Brief already carries them verbatim, ADR-016; a
-    check may still belong to one)."""
+    check may still belong to one). `scopes` None reads the repository's SCOPES file."""
+    if scopes is None:
+        scopes = read_scopes(org_dir)
     found = []
     for rel, meta in _candidates(knowledge_dir, org_dir):
         if meta["status"] != "accepted" or (meta.get("constraint") and not include_constraints):
+            continue
+        if not in_scope(meta, scopes):
             continue
         reasons = matches(meta, paths, error)
         if reasons:
@@ -110,6 +150,7 @@ def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("knowledge_dir")
     parser.add_argument("--org")
+    parser.add_argument("--scopes")
     parser.add_argument("--paths", nargs="*", default=[])
     parser.add_argument("--error-file")
     args = parser.parse_args(argv[1:])
@@ -117,7 +158,8 @@ def main(argv):
     if args.error_file:
         with open(args.error_file, encoding="utf-8", errors="ignore") as handle:
             error = handle.read()
-    found = recall(args.knowledge_dir, args.org, args.paths, error)
+    scopes = parse_scopes(args.scopes) if args.scopes is not None else None
+    found = recall(args.knowledge_dir, args.org, args.paths, error, scopes=scopes)
     for rel, meta, reasons in found:
         print(f"- `{rel}` — {meta['kind']} — {meta['summary']} (matched: {'; '.join(reasons)})")
     if not found:

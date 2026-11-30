@@ -26,7 +26,10 @@
     "tasks": 1,
     "first": "2026-11-17",
     "last": "2026-11-18"
-  }
+  },
+  "scope": [
+    "imaging"
+  ]
 }
 ---
 **Never** rebuild a photo from `Bitmap.getPixels` into a fresh `Bitmap.createBitmap`, because `getPixels` converts to sRGB and the new bitmap is tagged sRGB, so a photo with an embedded colour profile shifts colour across the whole frame, including areas the edit never touched; instead copy the bitmap (`copy(Bitmap.Config.ARGB_8888, true)`) and write back only the pixels the step changed, and prove it by comparing the stored bytes and the `colorSpace`, not `getPixels` output.

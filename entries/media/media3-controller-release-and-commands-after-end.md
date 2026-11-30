@@ -27,7 +27,10 @@
     "review_findings": 3,
     "first": "2026-11-16",
     "last": "2026-11-16"
-  }
+  },
+  "scope": [
+    "media3"
+  ]
 }
 ---
 **Never** let `onDisconnected` release whatever `MediaController` is current, because a late callback from an older controller then kills the newer one a later tap just built and the tap is lost; instead compare the disconnected controller with the current one and release only on a match.

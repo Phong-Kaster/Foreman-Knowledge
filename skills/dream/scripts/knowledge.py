@@ -9,19 +9,23 @@ Foreman changing, as long as the three commands keep their meaning.
         (Foreman ADR-016). A repository not yet converted to entries is read from its hand-written
         PROJECT.md, so Foreman works the same on both.
 
-    python -I knowledge.py recall <knowledge_dir> [--org <dir>] [--paths FILE ...] [--error-file F]
+    python -I knowledge.py recall <knowledge_dir> [--org <dir>] [--scopes a,b] [--paths FILE ...]
+                                  [--error-file F]
         The summary line of each entry that applies to a task: its files match an entry's
         `when.paths`, or its error contains an entry's `when.errors` text. Repository and organisation,
-        best first (an error match, this repository, what helped most), at most 8.
+        best first (an error match, this repository, what helped most), at most 8. An organisation
+        entry with a `scope` comes back only when this repository declared one of its scopes: the
+        SCOPES file beside `--org` (`.harness/org/SCOPES`), or `--scopes`; none declared, only unscoped
+        entries (Foreman ADR-058).
 
     python -I knowledge.py add <knowledge_dir> <draft.md>
         Files a new or changed entry written by the engine as a draft: validated first (nothing is
         written if it is invalid, and the reason is printed), put in the folder its kind names, a
         new Constraint placed last, PROJECT.md regenerated. Exit 1 when refused.
 
-    python -I knowledge.py check <knowledge_dir> [--org <dir>] [--repo <root>]
-        Runs the check of every accepted entry that names one ("check": "trailing_lambda") and whose
-        `when.paths` match a file changed since HEAD, on the lines added since HEAD only (a new file
+    python -I knowledge.py check <knowledge_dir> [--org <dir>] [--scopes a,b] [--repo <root>]
+        Runs the check of every accepted entry in this repository's scopes that names one ("check":
+        "trailing_lambda") and whose `when.paths` match a file changed since HEAD, on the lines added since HEAD only (a new file
         counts whole). Prints `path:line: [entry-id] message`; exit 1 when anything is broken. The
         Worker's compile wrapper runs it, so a learned rule fails before the Reviewer sees the code.
 
@@ -113,14 +117,16 @@ def added_lines(repo):
     return added
 
 
-def check(knowledge_dir, org_dir=None, repo="."):
-    """[(path, line, entry id, message)] for every rule-with-a-check broken in a line added since HEAD."""
+def check(knowledge_dir, org_dir=None, repo=".", scopes=None):
+    """[(path, line, entry id, message)] for every rule-with-a-check broken in a line added since HEAD.
+    `scopes` None reads the repository's SCOPES file, as recall does."""
     changed = added_lines(repo)
     if not changed:
         return []
     violations = []
     paths = list(changed)
-    for _, meta, reasons in match.recall(knowledge_dir, org_dir, paths, "", include_constraints=True, limit=None):
+    for _, meta, reasons in match.recall(knowledge_dir, org_dir, paths, "", include_constraints=True, limit=None,
+                                         scopes=scopes):
         rule = checks.CHECKS.get(meta.get("check") or "")
         if not rule:
             continue
@@ -145,6 +151,7 @@ def main(argv):
     two = commands.add_parser("recall")
     two.add_argument("knowledge_dir")
     two.add_argument("--org")
+    two.add_argument("--scopes")
     two.add_argument("--paths", nargs="*", default=[])
     two.add_argument("--error-file")
     three = commands.add_parser("add")
@@ -153,11 +160,13 @@ def main(argv):
     four = commands.add_parser("check")
     four.add_argument("knowledge_dir")
     four.add_argument("--org")
+    four.add_argument("--scopes")
     four.add_argument("--repo", default=".")
     try:
         args = parser.parse_args(argv[1:])
     except SystemExit as stop:
         return 2 if stop.code else 0
+    scopes = match.parse_scopes(args.scopes) if getattr(args, "scopes", None) is not None else None
 
     if args.command == "constraints":
         for text in constraints(args.knowledge_dir):
@@ -168,14 +177,14 @@ def main(argv):
         if args.error_file:
             with open(args.error_file, encoding="utf-8", errors="ignore") as handle:
                 error = handle.read()
-        found = match.recall(args.knowledge_dir, args.org, args.paths, error)
+        found = match.recall(args.knowledge_dir, args.org, args.paths, error, scopes=scopes)
         for rel, meta, reasons in found:
             print(f"- `{rel}` — {meta['kind']} — {meta['summary']} (matched: {'; '.join(reasons)})")
         if not found:
             print("(no entry matches this task's files or error)")
         return 0
     if args.command == "check":
-        violations = check(args.knowledge_dir, args.org, args.repo)
+        violations = check(args.knowledge_dir, args.org, args.repo, scopes)
         for rel, line, ident, message in violations:
             print(f"{rel}:{line}: [{ident}] {message}")
         if violations:

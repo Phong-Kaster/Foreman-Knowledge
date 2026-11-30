@@ -23,7 +23,10 @@
     "reviewer_blocks": 1,
     "first": "2026-11-18",
     "last": "2026-11-18"
-  }
+  },
+  "scope": [
+    "imaging"
+  ]
 }
 ---
 **Never** give a new contributor to a warp or blend weight over the whole image (every landmark, a wide band or lattice) when the combination divides by the total weight, because that total then grows everywhere and every other contributor shows only a fraction of its move: existing effects were weakened to a fraction of their strength with the new one on, and two new ones roughly halved each other, until a Reviewer blocked it. Instead keep the new contributor's weight local to the region it moves, and add a test that turns it on together with an existing contributor and asserts the existing one still reaches its full move.

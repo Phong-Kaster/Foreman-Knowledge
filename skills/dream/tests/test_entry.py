@@ -34,6 +34,10 @@ def test_the_frontmatter_is_json_between_fences(tmp_path):
     ({"status": "retired"}, "retired_because"),
     ({"kind": "solution"}, "'commits'"),
     ({"constraint": True}, "integer 'order'"),
+    ({"scope": ["ads"]}, "only an organisation entry has a 'scope'"),
+    ({"tier": "organisation", "scope": []}, "non-empty list of kebab-case"),
+    ({"tier": "organisation", "scope": "ads"}, "non-empty list of kebab-case"),
+    ({"tier": "organisation", "scope": ["Rewarded Ads"]}, "non-empty list of kebab-case"),
 ])
 def test_a_broken_entry_names_what_is_wrong(change, problem):
     meta = dict(VALID, **change)
@@ -72,3 +76,8 @@ def test_the_seed_entries_are_valid():
     loaded = entry.load_all(root)
     assert len(loaded) >= 5
     assert all(meta["tier"] == "organisation" for _, meta, _ in loaded)
+
+
+def test_an_organisation_entry_may_name_its_scopes():
+    meta = dict(VALID, tier="organisation", when={"paths": ["**/*Reward*.kt"]}, scope=["ads", "media3"])
+    assert entry.validate(meta, BODY) == []

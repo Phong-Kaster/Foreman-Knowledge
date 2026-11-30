@@ -37,7 +37,10 @@
     "repos": 7,
     "first": "2026-07-28",
     "last": "2026-11-12"
-  }
+  },
+  "scope": [
+    "ads"
+  ]
 }
 ---
 **Never** let a tap play a rewarded ad from a control that carries no badge, and never show the badge on a tap that will not play one, because the badge is the only warning the user gets (there is no confirmation dialog before the video) and a badge that lies either springs an unannounced ad or scares the user off free content; instead:
