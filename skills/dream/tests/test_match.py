@@ -37,3 +37,36 @@ def test_paths_errors_and_what_is_left_out(tmp_path):
     assert [meta["id"] for _, meta, _ in by_error] == ["enum-when"]
 
     assert match.recall(knowledge, None, paths=["README.md"], error="BUILD SUCCESSFUL") == []
+
+
+def test_a_scoped_entry_reaches_only_a_repository_that_declared_its_scope(tmp_path):
+    # Measured 2026-11-19: the ad-badge entry (only true in apps with rewarded ads) could be recalled in
+    # Kanso, which has none, and two imaging/media entries came back for ReminderNotification.kt
+    # because their globs were **/*.kt. A scope keeps such an entry to the repositories it is true in.
+    knowledge, org = str(tmp_path / "k"), str(tmp_path / "harness" / "org" / "entries")
+    write(org, "ui", "ad-badge", {"paths": ["**/*.kt"]}, tier="organisation", scope=["ads"])
+    write(org, "imaging", "copy-a-bitmap", {"paths": ["**/*.kt"]}, tier="organisation",
+          scope=["imaging", "media3"])
+    write(org, "code-style", "no-trailing-lambda", {"paths": ["**/*.kt"]}, tier="organisation")
+    files = ["app/src/main/java/x/notification/ReminderNotification.kt"]
+
+    def ids(**kwargs):
+        return sorted(meta["id"] for _, meta, _ in match.recall(knowledge, org, paths=files, **kwargs))
+
+    # No SCOPES file: the repository declared nothing, so only unscoped entries reach it.
+    assert ids() == ["no-trailing-lambda"]
+    # The SCOPES file beside entries/ (.harness/org/SCOPES) is read when no scopes are passed.
+    with open(os.path.join(os.path.dirname(org), "SCOPES"), "w", encoding="utf-8") as handle:
+        handle.write("# written by /foreman\nADS\n")
+    assert ids() == ["ad-badge", "no-trailing-lambda"]
+    # One shared scope is enough; passed scopes win over the file; an empty set means none.
+    assert ids(scopes={"media3"}) == ["copy-a-bitmap", "no-trailing-lambda"]
+    assert ids(scopes=set()) == ["no-trailing-lambda"]
+
+
+def test_scopes_parse_from_commas_spaces_lines_and_comments():
+    assert match.parse_scopes("ads, imaging\nmedia3  # the music player\n\n# none\n") == \
+        {"ads", "imaging", "media3"}
+    assert match.parse_scopes("") == set()
+    assert match.parse_scopes(None) == set()
+    assert match.read_scopes(None) == set()

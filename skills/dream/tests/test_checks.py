@@ -165,3 +165,21 @@ def test_string_in_every_locale_names_the_locale_that_lacks_a_new_string(tmp_pat
                                           str(tmp_path))
     assert found == [(3, 'string "next" has no translation in values-de/strings.xml: add it there in the same change')]
     assert checks.string_in_every_locale(path, "<string name=\"x\">X</string>") == []  # no repository: silent
+
+
+def test_check_skips_a_rule_outside_the_repository_scopes(tmp_path):
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    _git(repo, "init", "-q")
+    (repo / "src" / "New.kt").write_text("fun fresh() {\n    also {\n    }\n}\n", encoding="utf-8")
+    org = tmp_path / "org" / "entries"
+    entry.write(str(org / "code-style" / "no-trailing.md"),
+                {"id": "no-trailing", "kind": "lesson", "tier": "organisation", "status": "accepted",
+                 "summary": "No trailing lambda", "when": {"paths": ["**/*.kt"]}, "author": "human",
+                 "check": "trailing_lambda", "scope": ["ads"]}, "**Never** a trailing lambda.")
+    assert knowledge.check(str(tmp_path / "k"), str(org), str(repo)) == []
+    assert knowledge.main(["knowledge.py", "check", str(tmp_path / "k"), "--org", str(org),
+                           "--repo", str(repo)]) == 0
+    assert [p for p, _, _, _ in knowledge.check(str(tmp_path / "k"), str(org), str(repo), {"ads"})] == ["src/New.kt"]
+    assert knowledge.main(["knowledge.py", "check", str(tmp_path / "k"), "--org", str(org),
+                           "--scopes", "ads", "--repo", str(repo)]) == 1

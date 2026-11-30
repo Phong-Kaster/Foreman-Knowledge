@@ -96,3 +96,19 @@ def test_a_mixed_file_keeps_its_utf8_and_reads_only_the_stray_byte_as_windows_12
 def test_mojibake_already_written_is_repaired_line_by_line():
     import entry as _entry
     assert _entry.repair_mojibake("A \u00e2\u20ac\u201d one\nplain \u2014 kept") == "A \u2014 one\nplain \u2014 kept"
+
+
+def test_recall_honours_the_scopes_file_and_the_flag(tmp_path, capsys):
+    org = tmp_path / "org" / "entries"
+    entry.write(str(org / "ui" / "ad-badge.md"),
+                {"id": "ad-badge", "kind": "lesson", "tier": "organisation", "status": "accepted",
+                 "summary": "Rewarded-locked content wears an Ad badge", "when": {"paths": ["**/*Reward*.kt"]},
+                 "author": "human", "scope": ["ads"]}, "**Always** the badge.")
+    args = ["knowledge.py", "recall", str(tmp_path / "k"), "--org", str(org), "--paths", "a/RewardGate.kt"]
+    assert knowledge.main(args) == 0
+    assert "no entry matches" in capsys.readouterr().out
+    (tmp_path / "org" / "SCOPES").write_text("ads\n", encoding="utf-8")
+    assert knowledge.main(args) == 0
+    assert "ad-badge" in capsys.readouterr().out
+    assert knowledge.main(args + ["--scopes", ""]) == 0
+    assert "no entry matches" in capsys.readouterr().out

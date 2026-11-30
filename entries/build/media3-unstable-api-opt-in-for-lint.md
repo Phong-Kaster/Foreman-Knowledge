@@ -28,7 +28,10 @@
     "repos": 1,
     "first": "2026-11-16",
     "last": "2026-11-16"
-  }
+  },
+  "scope": [
+    "media3"
+  ]
 }
 ---
 **Never** use a media3 `@UnstableApi` declaration without `@androidx.annotation.OptIn(markerClass = [UnstableApi::class])` on the class, and never build a `SessionResult` from the deprecated `RESULT_ERROR_*` constants, because Android lint fails with `UnsafeOptInUsageError` (it does not accept `kotlin.OptIn`) and `WrongConstant` even though the code compiles; instead use the androidx `OptIn` and the `SessionError.*` codes.

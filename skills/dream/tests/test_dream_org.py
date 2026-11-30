@@ -111,3 +111,20 @@ def test_an_organisation_edit_keeps_the_owner_as_author(knowledge, consumer):
     branch = dream_org.land(plan["workdir"], push=False)["branch"]
     text = dream._git(str(knowledge), "show", f"{branch}:entries/code-style/java-calls-positional.md")
     assert '"author": "human"' in text and "also DSLs" in text
+
+
+def test_an_organisation_edit_keeps_the_scope_unless_it_names_one(knowledge, consumer):
+    # The pass is shown each entry's summary, not its frontmatter; an edit must not send a scoped
+    # entry back to every repository (Foreman ADR-058).
+    path = knowledge / "entries" / "code-style" / "java-calls-positional.md"
+    entry.write(str(path), dict(ORG, scope=["ads"]), "**Never** name them.")
+    _git("add", "-A", cwd=knowledge)
+    _git("commit", "-q", "-m", "scoped rule", cwd=knowledge)
+    plan = dream_org.prepare([str(consumer)], root=str(knowledge))
+    assert [e["scope"] for e in dream_org.organisation_index(str(knowledge))] == [["ads"]]
+    with open(plan["decisions"], "w", encoding="utf-8") as handle:
+        json.dump({"write": [{"area": "code-style", "meta": ORG, "body": "**Never** name them; also DSLs."}]}, handle)
+    branch = dream_org.land(plan["workdir"], push=False)["branch"]
+    meta, body = entry.parse(dream._git(str(knowledge), "show", f"{branch}:entries/code-style/java-calls-positional.md"))
+    assert meta["scope"] == ["ads"] and "also DSLs" in body
+    assert entry.keep_owner(str(path), dict(ORG, scope=["media3"]))["scope"] == ["media3"]

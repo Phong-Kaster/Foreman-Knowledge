@@ -27,7 +27,10 @@
     "attempts": 3,
     "first": "2026-11-16",
     "last": "2026-11-16"
-  }
+  },
+  "scope": [
+    "media3"
+  ]
 }
 ---
 **Never** rely on a `Player.Listener` reacting to `STATE_IDLE` to stop a media service when the user swipes away the notification, because media3 does not call `player.stop()` on dismiss, and `STATE_IDLE` also fires on playback errors; the dismiss arrives as the notification's delete intent carrying `MediaNotification.NOTIFICATION_DISMISSED_EVENT_KEY` (and as a custom session command). Instead handle that intent in `onStartCommand`, or the custom command in `MediaSession.Callback`, and stop the service there.
