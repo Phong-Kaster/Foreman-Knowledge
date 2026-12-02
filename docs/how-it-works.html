@@ -3,23 +3,48 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How Dreaming works — Foreman-Knowledge</title>
+<title>How Dreaming works · Foreman-Knowledge</title>
 <meta name="description" content="How Dreaming works — Foreman-Knowledge, the knowledge layer of Foreman.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="assets/site.css">
-<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+<link rel="stylesheet" href="assets/guide.css">
+<script>(function(){var l='vi';try{var s=localStorage.getItem('foreman-knowledge-guide-lang');if(s==='vi'||s==='en')l=s;else if((navigator.language||'').toLowerCase().indexOf('vi')!==0)l='en';}catch(e){}document.documentElement.setAttribute('data-ui-lang',l);document.documentElement.setAttribute('lang',l);})();</script>
 </head>
 <body>
-<article class="doc" id="doc">
-<h1><span data-lang="vi">Dreaming hoạt động thế nào</span><span data-lang="en">How Dreaming works</span></h1>
-<p class="lede" data-lang="vi">Tài liệu tham chiếu kỹ thuật: bước nào chạy ở đâu, vai nào làm gì, và điều gì được code ép buộc.</p>
-<p class="lede" data-lang="en">The technical reference: which step runs where, which role does what, and what is enforced by code.</p>
 
-<section class="block" id="cycle-block">
-        <h2 id="cycle"><span data-lang="vi">Toàn cảnh chu trình</span><span data-lang="en">The cycle at a glance</span></h2>
+<div class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#C6AAFF" fill-opacity=".14" stroke="#C6AAFF" stroke-opacity=".55"/><path d="M15.5 6.5a6 6 0 1 0 2 9.8A5 5 0 0 1 15.5 6.5Z" stroke="#C6AAFF" stroke-width="1.6" stroke-linejoin="round"/></svg>Foreman-Knowledge</a>
+    <div class="topbar-actions">
+      <select id="lang-select" aria-label="Ngôn ngữ / Language">
+        <option value="vi">Tiếng Việt</option>
+        <option value="en">English</option>
+      </select>
+      <a class="gh-link" href="https://github.com/Phong-Kaster/Foreman-Knowledge" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.5 7.5 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span class="gh-text">GitHub</span>
+      </a>
+      <button class="iconbtn menu-toggle" id="menu-toggle" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Guide"><nav class="booknav" id="booknav"></nav></aside>
+
+  <main class="content" id="content">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Foreman-Knowledge</a><span class="sep" aria-hidden="true"></span><span data-lang="vi">Dreaming hoạt động thế nào</span><span data-lang="en">How Dreaming works</span></nav>
+    <header class="doc-head"><h1><span data-lang="vi">Dreaming hoạt động thế nào</span><span data-lang="en">How Dreaming works</span></h1>
+      <p data-lang="vi">Tài liệu tham chiếu kỹ thuật: bước nào chạy ở đâu, vai nào làm gì, và điều gì được code ép buộc.</p>
+      <p data-lang="en">The technical reference: which step runs where, which role does what, and what is enforced by code.</p>
+    </header>
+    <section class="sec" id="cycle">
+      <h2 class="reveal" data-lang="vi">Toàn cảnh chu trình</h2>
+      <h2 class="reveal" data-lang="en">The cycle at a glance</h2>
+        
         <figure class="dia reveal" aria-label="The cycle">
           <figcaption><span data-lang="vi">Hai pass, hai lần merge, một lần chuyển giao</span><span data-lang="en">Two passes, two merges, one delivery</span></figcaption>
           <div class="legend"><span><i class="you"></i><span data-lang="vi">Bạn</span><span data-lang="en">You</span></span><span><i class="code"></i><span data-lang="vi">Script, không có AI</span><span data-lang="en">Script, no AI</span></span><span><i class="ai"></i><span data-lang="vi">Orchestrator của Dreaming</span><span data-lang="en">Dreaming orchestrator</span></span><span><i class="wk"></i>Analyst</span><span><i class="chk"></i>Foreman</span><span><i class="k-ar"></i><span data-lang="vi">bước tiếp theo</span><span data-lang="en">next step</span></span><span><i class="k-back"></i><span data-lang="vi">quay lại</span><span data-lang="en">goes back</span></span></div>
@@ -49,10 +74,12 @@
             </ol>
           </div>
         </figure>
-</section>
+    </section>
 
-<section class="block" id="repo-pass-block">
-        <h2 id="repo-pass"><span data-lang="vi">Một repository pass, từng bước</span><span data-lang="en">A repository pass, step by step</span></h2>
+    <section class="sec" id="repo-pass">
+      <h2 class="reveal" data-lang="vi">Một repository pass, từng bước</h2>
+      <h2 class="reveal" data-lang="en">A repository pass, step by step</h2>
+        
         <div class="tablewrap"><table>
           <thead><tr><th data-lang="vi">Bước</th><th data-lang="en">Step</th><th data-lang="vi">Ai</th><th data-lang="en">Who</th><th data-lang="vi">Điều xảy ra</th><th data-lang="en">What happens</th></tr></thead>
           <tbody>
@@ -77,10 +104,12 @@
           <p data-lang="vi"><strong>Vì sao dùng digest:</strong> một transcript thô có thể nặng 90 MB. Model không bao giờ đọc nó; model đọc một digest chỉ giữ những gì pass cần (tin nhắn của chính người dùng, lỗi đã gom nhóm, file đã ghi, entry đã đọc, commit đã merge, vai trò, brief và kết luận của từng subagent) và không gì khác.</p>
           <p data-lang="en"><strong>Why digests:</strong> a raw transcript can be 90 MB. A model never reads one; it reads a digest that keeps what a pass needs (the person's own messages, clustered errors, files written, entries read, merged commits, each subagent's role, brief and verdict) and nothing else.</p>
         </div>
-</section>
+    </section>
 
-<section class="block" id="org-pass-block">
-        <h2 id="org-pass"><span data-lang="vi">Một organisation pass, từng bước</span><span data-lang="en">An organisation pass, step by step</span></h2>
+    <section class="sec" id="org-pass">
+      <h2 class="reveal" data-lang="vi">Một organisation pass, từng bước</h2>
+      <h2 class="reveal" data-lang="en">An organisation pass, step by step</h2>
+        
         <div class="tablewrap"><table>
           <thead><tr><th data-lang="vi">Bước</th><th data-lang="en">Step</th><th data-lang="vi">Ai</th><th data-lang="en">Who</th><th data-lang="vi">Điều xảy ra</th><th data-lang="en">What happens</th></tr></thead>
           <tbody>
@@ -98,10 +127,12 @@
               <td data-lang="en">The pull request link, and one line per proposal.</td></tr>
           </tbody>
         </table></div>
-</section>
+    </section>
 
-<section class="block" id="roles-block">
-        <h2 id="roles"><span data-lang="vi">Các vai trò</span><span data-lang="en">The roles</span></h2>
+    <section class="sec" id="roles">
+      <h2 class="reveal" data-lang="vi">Các vai trò</h2>
+      <h2 class="reveal" data-lang="en">The roles</h2>
+        
         <div class="tablewrap"><table>
           <thead><tr><th data-lang="vi">Vai</th><th data-lang="en">Role</th><th data-lang="vi">Là gì</th><th data-lang="en">What it is</th><th data-lang="vi">Làm</th><th data-lang="en">Does</th><th data-lang="vi">Không bao giờ</th><th data-lang="en">Never does</th><th>Model</th></tr></thead>
           <tbody>
@@ -111,10 +142,12 @@
             <tr><td data-lang="vi"><strong>Chủ repo</strong></td><td data-lang="en"><strong>Owner</strong></td><td data-lang="vi">Bạn</td><td data-lang="en">You</td><td data-lang="vi">Viết Steering File; merge hoặc close mọi pull request</td><td data-lang="en">Writes the Steering File; merges or closes every pull request</td><td>—</td><td>—</td></tr>
           </tbody>
         </table></div>
-</section>
+    </section>
 
-<section class="block" id="safety-block">
-        <h2 id="safety"><span data-lang="vi">Các cam kết an toàn</span><span data-lang="en">Safety guarantees</span></h2>
+    <section class="sec" id="safety">
+      <h2 class="reveal" data-lang="vi">Các cam kết an toàn</h2>
+      <h2 class="reveal" data-lang="en">Safety guarantees</h2>
+        
         <div class="tablewrap"><table>
           <thead><tr><th data-lang="vi">Cam kết</th><th data-lang="en">Guarantee</th><th data-lang="vi">Được ép bởi</th><th data-lang="en">Enforced by</th></tr></thead>
           <tbody>
@@ -126,8 +159,20 @@
             <tr><td data-lang="vi"><strong>Chạy headless vẫn an toàn.</strong> Khi Foreman chạy <code>/dream</code> ở cuối lần chạy, không ai ở đó để trả lời: pass không bao giờ chờ, và một lần từ chối kết thúc nó với lý do ở dòng cuối.</td><td data-lang="en"><strong>Headless is safe.</strong> When Foreman runs <code>/dream</code> at the end of a run, nobody is there to answer: a pass never waits, and a refusal ends it with the reason as its last line.</td><td><code>skills/dream/SKILL.md</code></td></tr>
           </tbody>
         </table></div>
-</section>
-</article>
-<script src="assets/site.js"></script>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+
+    <footer class="pagefoot">
+      <p data-lang="vi">Trang này là một bản trình bày song song của <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README vẫn là nguồn sự thật. Theo quy ước, mỗi khi README.md đổi, trang này được cập nhật theo trong cùng một commit.</p>
+      <p data-lang="en">This page is a parallel presentation of <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README stays the source of truth. By convention, whenever README.md changes, this page is updated alongside it in the same commit.</p>
+      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 02-12-2026.</span><span data-lang="en">last synced with README on 2026-12-02.</span></p>
+    </footer>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<script src="assets/guide.js"></script>
 </body>
 </html>

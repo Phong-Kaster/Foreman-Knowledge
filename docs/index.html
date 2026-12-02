@@ -6,61 +6,95 @@
 <title>Foreman-Knowledge — Organisation Knowledge and Dreaming</title>
 <meta name="description" content="Every Foreman run learns something. Foreman-Knowledge keeps it, checks it, and hands it to the next run.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="assets/site.css">
-<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+<link rel="stylesheet" href="assets/guide.css">
+<script>(function(){var l='vi';try{var s=localStorage.getItem('foreman-knowledge-guide-lang');if(s==='vi'||s==='en')l=s;else if((navigator.language||'').toLowerCase().indexOf('vi')!==0)l='en';}catch(e){}document.documentElement.setAttribute('data-ui-lang',l);document.documentElement.setAttribute('lang',l);})();</script>
 </head>
 <body>
-<article class="doc" id="doc">
-<h1>Foreman-Knowledge</h1>
-<p class="lede" data-lang="vi"><strong>Mỗi lần Foreman chạy đều học được điều gì đó. Repo này giữ lại, kiểm tra, rồi trao nó cho lần chạy sau.</strong></p>
-<p class="lede" data-lang="en"><strong>Every Foreman run learns something. This repository keeps it, checks it, and hands it to the next run.</strong></p>
-<p data-lang="vi">Ý tưởng chỉ có vậy. Các trang này giải thích chậm rãi: từ ngữ đơn giản trước, thuật ngữ chính xác sau.</p>
-<p data-lang="en">That is the whole idea. These pages explain it slowly — small words first, precise words second.</p>
-<div class="quoteblock">
-  <p data-lang="vi">Agent quên. Repository thì không.</p>
-  <p data-lang="vi">Script đếm. Model phán đoán. Chủ repo quyết định.</p>
-  <p data-lang="vi">Chưa có gì được học cho đến khi một người merge nó.</p>
-  <p data-lang="en">The agent forgets. The repository doesn't.</p>
-  <p data-lang="en">Scripts count. Models judge. The owner decides.</p>
-  <p data-lang="en">Nothing is learned until a person merges it.</p>
-</div>
-<div class="ctas">
-  <a class="btn btn-primary" href="get-started.html"><span data-lang="vi">Bắt đầu</span><span data-lang="en">Get started</span></a>
-  <a class="btn btn-ghost" href="how-it-works.html"><span data-lang="vi">Xem cách nó hoạt động</span><span data-lang="en">See how it works</span></a>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#C6AAFF" fill-opacity=".14" stroke="#C6AAFF" stroke-opacity=".55"/><path d="M15.5 6.5a6 6 0 1 0 2 9.8A5 5 0 0 1 15.5 6.5Z" stroke="#C6AAFF" stroke-width="1.6" stroke-linejoin="round"/></svg>Foreman-Knowledge</a>
+    <div class="topbar-actions">
+      <select id="lang-select" aria-label="Ngôn ngữ / Language">
+        <option value="vi">Tiếng Việt</option>
+        <option value="en">English</option>
+      </select>
+      <a class="gh-link" href="https://github.com/Phong-Kaster/Foreman-Knowledge" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.5 7.5 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span class="gh-text">GitHub</span>
+      </a>
+      <button class="iconbtn menu-toggle" id="menu-toggle" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
 </div>
 
-<section class="block" id="eli5-block">
-        <h2 id="eli5"><span data-lang="vi">Giải thích cho trẻ lên năm</span><span data-lang="en">Explain it like I'm five</span></h2>
+<div class="backdrop" id="backdrop"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Guide"><nav class="booknav" id="booknav"></nav></aside>
+
+  <main class="content" id="content">
+    <section class="sec hero" id="hero">
+      <div class="hero-inner">
+        <h1 class="hero-title">Foreman-Knowledge</h1>
+        <p class="hero-tag"><span data-lang="vi">Organisation Knowledge và Dreaming cho Foreman</span><span data-lang="en">Organisation Knowledge and Dreaming for Foreman</span></p>
+        <p class="hero-lede" data-lang="vi"><strong>Mỗi lần Foreman chạy đều học được điều gì đó. Repo này giữ lại, kiểm tra, rồi trao nó cho lần chạy sau.</strong></p>
+        <p class="hero-lede" data-lang="en"><strong>Every Foreman run learns something. This repository keeps it, checks it, and hands it to the next run.</strong></p>
+        <p data-lang="vi">Ý tưởng chỉ có vậy. Phần còn lại của trang giải thích chậm rãi: từ ngữ đơn giản trước, thuật ngữ chính xác sau.</p>
+        <p data-lang="en">That is the whole idea. The rest of this page explains it slowly — small words first, precise words second.</p>
+
+        <div class="quoteblock">
+          <p data-lang="vi">Agent quên. Repository thì không.</p>
+          <p data-lang="vi">Script đếm. Model phán đoán. Chủ repo quyết định.</p>
+          <p data-lang="vi">Chưa có gì được học cho đến khi một người merge nó.</p>
+          <p data-lang="en">The agent forgets. The repository doesn't.</p>
+          <p data-lang="en">Scripts count. Models judge. The owner decides.</p>
+          <p data-lang="en">Nothing is learned until a person merges it.</p>
+        </div>
+
+        <div class="hero-ctas">
+          <div class="install-snippet"><code id="install-cmd">/dream</code><button id="copy-install" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+          <a class="btn btn-primary" href="get-started.html"><span data-lang="vi">Bắt đầu dùng</span><span data-lang="en">Get started</span></a>
+          <a class="btn btn-ghost" href="how-it-works.html"><span data-lang="vi">Xem cách nó hoạt động</span><span data-lang="en">See how it works</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="eli5">
+      <h2 class="reveal" data-lang="vi">Giải thích cho trẻ lên năm</h2>
+      <h2 class="reveal" data-lang="en">Explain it like I'm five</h2>
+        
         <p data-lang="vi"><a href="https://github.com/Phong-Kaster/Foreman" target="_blank" rel="noopener">Foreman</a> thuê những người thợ <strong>mỗi sáng thức dậy là quên sạch mọi thứ</strong>. Foreman xử lý chuyện đó bằng một cuốn sổ để trên bàn: trước khi nghỉ, mỗi người thợ ghi lại mình đã làm gì, và người thợ sau đọc nó.</p>
         <p data-lang="en"><a href="https://github.com/Phong-Kaster/Foreman" target="_blank" rel="noopener">Foreman</a> hires builders who <strong>forget everything every morning</strong>. Foreman makes that work with a notebook on the desk: before stopping, each builder writes down what they did, and the next builder reads it.</p>
         <p data-lang="vi">Nhưng một cuốn sổ chỉ giúp được <em>một ngôi nhà đó</em>. Và thợ ghi vào đó rất nhiều thứ vụn vặt. Vì vậy repo này thêm hai thứ:</p>
         <p data-lang="en">But a notebook only helps <em>that one house</em>. And builders write a lot of noise in it. So this repository adds two things:</p>
         <div class="rulegrid">
           <div class="rulecard"><span class="num">1</span>
-            <h4><span data-lang="vi">Một ca đêm</span><span data-lang="en">A night shift</span></h4>
+            <h4 data-lang="vi">Một ca đêm</h4><h4 data-lang="en">A night shift</h4>
             <p data-lang="vi">Trong lúc thợ ngủ, có người đọc nhật ký của họ trong ngày: mọi lỗi, mọi lần làm lại, mọi lần bạn phải sửa họ. Họ giữ lại điều đáng nhớ thành những quy tắc ngắn: <em>"Đừng bao giờ làm X, vì Y; hãy làm Z."</em> Bỏ đi phần nhiễu, gộp điều được nói hai lần, gạch bỏ điều hoá ra sai. Ca đêm đó tên là <strong>Dreaming</strong>, vì giấc ngủ làm đúng việc ấy với con người.</p>
             <p data-lang="en">While the builders sleep, someone reads their diaries from the day: every mistake, every retry, every time you had to correct them. They keep what is worth remembering as short rules — <em>"Never do X, because Y; do Z instead."</em> They drop the noise, merge what was said twice, and cross out what turned out wrong. That night shift is called <strong>Dreaming</strong>, because that is what sleep does for people.</p>
           </div>
           <div class="rulecard"><span class="num">2</span>
-            <h4><span data-lang="vi">Một cuốn sổ tay của công ty</span><span data-lang="en">A company handbook</span></h4>
+            <h4 data-lang="vi">Một cuốn sổ tay của công ty</h4><h4 data-lang="en">A company handbook</h4>
             <p data-lang="vi">Có quy tắc chỉ đúng ở một ngôi nhà (<em>"cửa trước nhà này hay kẹt"</em>). Có quy tắc đúng ở mọi ngôi nhà công ty từng xây (<em>"luôn dán nhãn hộp cầu chì"</em>). Loại thứ hai vào một cuốn sổ tay mà <strong>mọi</strong> người thợ ở <strong>mọi</strong> công trình đọc trước khi bắt đầu. Cuốn sổ tay đó là repo này.</p>
             <p data-lang="en">Some rules are true in one house only (<em>"this house's front door sticks"</em>). Others are true in every house the company ever builds (<em>"always label the fuse box"</em>). The second kind goes into one handbook that <strong>every</strong> builder on <strong>every</strong> job reads before starting. That handbook is this repository.</p>
           </div>
           <div class="rulecard"><span class="num">3</span>
-            <h4><span data-lang="vi">Không gì được ghi vào khi bạn chưa ký</span><span data-lang="en">Nothing goes in until you sign</span></h4>
+            <h4 data-lang="vi">Không gì được ghi vào khi bạn chưa ký</h4><h4 data-lang="en">Nothing goes in until you sign</h4>
             <p data-lang="vi">Ca đêm không bao giờ tự ghi thẳng vào sổ. Nó đưa bạn một đề xuất. Bạn đọc, gạch điều bạn không đồng ý, rồi ký. Chỉ khi đó người thợ mới thấy nó.</p>
             <p data-lang="en">The night shift never writes directly. It hands you a proposal. You read it, cross out what you disagree with, and sign. Only then does any builder see it.</p>
           </div>
         </div>
         <p data-lang="vi">Đó là Foreman-Knowledge. Ca đêm giúp cùng một lỗi không phải trả giá hai lần. Cuốn sổ tay giúp bài học ở một dự án có ích cho mọi dự án khác. Chữ ký của bạn giúp không điều sai nào lọt vào mà không ai hay.</p>
         <p data-lang="en">That's Foreman-Knowledge. The night shift is why the same mistake is not paid for twice. The handbook is why a lesson learned in one project helps every other project. Your signature is why nothing wrong slips in unnoticed.</p>
-</section>
+    </section>
 
-<section class="block" id="grown-up-block">
-        <h2 id="grown-up"><span data-lang="vi">Phiên bản kỹ thuật</span><span data-lang="en">Now the grown-up version</span></h2>
+    <section class="sec" id="grown-up">
+      <h2 class="reveal" data-lang="vi">Phiên bản kỹ thuật</h2>
+      <h2 class="reveal" data-lang="en">Now the grown-up version</h2>
+        
         <p data-lang="vi">Foreman-Knowledge là <strong>lớp tri thức của Foreman</strong>. Agent của Foreman bắt đầu mỗi task với context trống; repo này quyết định chúng được dặn gì trước khi viết dòng code nào, và giữ cho thông tin đó chính xác theo thời gian. Nó gồm hai phần:</p>
         <p data-lang="en">Foreman-Knowledge is the <strong>knowledge layer of Foreman</strong>. Foreman's agents start every task with an empty context; this repository decides what they are told before they write any code, and keeps that information accurate over time. It is two pieces:</p>
         <div class="tablewrap"><table>
@@ -103,10 +137,12 @@
         </figure>
 
         <div class="callout"><p data-lang="vi"><strong>Bạn nhận được gì:</strong> ít lần làm lại hơn. Một lỗi tuần trước khiến Worker mất một lần thử sẽ trở thành một dòng nó đọc trước khi viết code — và nếu script kiểm tra được, thành một lỗi compile khiến nó không thể nộp bài.</p><p data-lang="en"><strong>What you get:</strong> fewer second attempts. A mistake that cost a Worker an attempt last week becomes a line it reads before it writes any code — and, when a script can check it, a build failure it cannot hand in.</p></div>
-</section>
+    </section>
 
-<section class="block" id="what-is-an-entry-block">
-        <h2 id="what-is-an-entry"><span data-lang="vi">Knowledge Entry là gì?</span><span data-lang="en">What is a Knowledge Entry?</span></h2>
+    <section class="sec" id="what-is-an-entry">
+      <h2 class="reveal" data-lang="vi">Knowledge Entry là gì?</h2>
+      <h2 class="reveal" data-lang="en">What is a Knowledge Entry?</h2>
+        
         <p data-lang="vi"><strong>Knowledge Entry</strong> là thứ duy nhất repo này lưu: <strong>một quy tắc hoặc bài học, trong một file markdown.</strong> Mọi file trong <code>entries/</code> là một entry, và mọi thứ Dreaming viết ra cũng vậy. Foreman không đọc gì khác: một quy tắc không phải là entry thì không đến được agent.</p>
         <p data-lang="en">A <strong>Knowledge Entry</strong> is the one thing this repository stores: <strong>one rule or lesson, in one markdown file.</strong> Every entry under <code>entries/</code> is one, and so is everything Dreaming writes. Foreman reads nothing else: a rule that is not an entry does not reach an agent.</p>
         <p data-lang="vi">Một entry có hai phần:</p>
@@ -140,12 +176,14 @@ that every lambda argument is named inside the parentheses; instead write it by 
           <p data-lang="vi">Đọc nó là: <em>mỗi khi một Worker đụng vào file <code>.kt</code> hoặc <code>.kts</code>, nhắc nó quy tắc này; và vì entry có <code>check</code>, làm build của nó fail nếu nó vẫn thêm trailing lambda.</em></p>
           <p data-lang="en">Read it as: <em>whenever a Worker touches a <code>.kt</code> or <code>.kts</code> file, remind it of this rule; and because it names a <code>check</code>, also fail its build if it adds a trailing lambda anyway.</em></p>
         </div>
-        <p data-lang="vi">Entry đến từ hai nơi: <strong>Dreaming</strong> viết chúng từ các session đã qua, và <strong>bạn</strong> có thể tự viết (<a href="add-a-rule.html">Tự thêm một quy tắc</a>). Dù cách nào, một người merge nó trước khi agent nào thấy. Mọi trường được giải thích ở <a href="entry-format.html#entry">Định dạng Knowledge Entry</a>.</p>
-        <p data-lang="en">Entries come from two places: <strong>Dreaming</strong> writes them from past sessions, and <strong>you</strong> can write one yourself (<a href="add-a-rule.html">Add a rule by hand</a>). Either way, a person merges it before any agent sees it. Every field is explained in <a href="entry-format.html#entry">The Knowledge Entry format</a>.</p>
-</section>
+        <p data-lang="vi">Entry đến từ hai nơi: <strong>Dreaming</strong> viết chúng từ các session đã qua, và <strong>bạn</strong> có thể tự viết (<a href="add-a-rule.html#add-by-hand">Tự thêm một quy tắc</a>). Dù cách nào, một người merge nó trước khi agent nào thấy. Mọi trường được giải thích ở <a href="entry-format.html#entry">Định dạng Knowledge Entry</a>.</p>
+        <p data-lang="en">Entries come from two places: <strong>Dreaming</strong> writes them from past sessions, and <strong>you</strong> can write one yourself (<a href="add-a-rule.html#add-by-hand">Add a rule by hand</a>). Either way, a person merges it before any agent sees it. Every field is explained in <a href="entry-format.html#entry">The Knowledge Entry format</a>.</p>
+    </section>
 
-<section class="block" id="why-it-exists-block">
-        <h2 id="why-it-exists"><span data-lang="vi">Vì sao cần nó</span><span data-lang="en">Why it exists</span></h2>
+    <section class="sec" id="why-it-exists">
+      <h2 class="reveal" data-lang="vi">Vì sao cần nó</h2>
+      <h2 class="reveal" data-lang="en">Why it exists</h2>
+        
         <p data-lang="vi">Mục tiêu của Foreman nói ra rất đơn giản: <strong>nhiều task đúng ngay lần đầu hơn.</strong> Mỗi lần làm lại có một trong bốn nguyên nhân, và mỗi nguyên nhân có cách sửa riêng:</p>
         <p data-lang="en">Foreman's goal is simple to state: <strong>more tasks right on the first attempt.</strong> Every second attempt has one of four causes, and each cause has its own fix:</p>
         <div class="tablewrap"><table>
@@ -159,8 +197,20 @@ that every lambda argument is named inside the parentheses; instead write it by 
         </table></div>
         <p data-lang="vi">Dreaming đo tỉ lệ đó ở mọi pass và gọi tên nguyên nhân của từng lần làm lại, để thay đổi tiếp theo đi đúng chỗ giúp được nhiều nhất.</p>
         <p data-lang="en">Dreaming measures that rate on every pass and names the cause of every retry, so the next change goes where it helps most.</p>
-</section>
-</article>
-<script src="assets/site.js"></script>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+
+    <footer class="pagefoot">
+      <p data-lang="vi">Trang này là một bản trình bày song song của <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README vẫn là nguồn sự thật. Theo quy ước, mỗi khi README.md đổi, trang này được cập nhật theo trong cùng một commit.</p>
+      <p data-lang="en">This page is a parallel presentation of <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README stays the source of truth. By convention, whenever README.md changes, this page is updated alongside it in the same commit.</p>
+      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 02-12-2026.</span><span data-lang="en">last synced with README on 2026-12-02.</span></p>
+    </footer>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<script src="assets/guide.js"></script>
 </body>
 </html>

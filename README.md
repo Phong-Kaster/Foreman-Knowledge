@@ -563,7 +563,7 @@ Every pass reports this rate and names the cause of each retry (`missing`, `not_
 Foreman-Knowledge/
 ├── README.md                      this page (source of truth)
 ├── docs/                          the same content as a bilingual web guide (GitHub Pages);
-│                                  assets/site.js draws its navigation
+│                                  assets/guide.js draws its navigation
 ├── DREAMING.md                    the Steering File: what Dreaming cares about and ignores (owner only)
 ├── schema/knowledge-entry.md      the Knowledge Entry format, the source of truth Foreman reads
 │
@@ -644,7 +644,7 @@ Rules for agents working here:
 - A test fixture is a real transcript line copied verbatim, never a tidied one.
 - No dependency outside the standard library (pytest for tests only).
 - When this README changes, update the matching page under `docs/` (both languages) in the same commit.
-  A new page is added to `NAV` in `docs/assets/site.js`, which draws every page's navigation.
+  A new page is added to `BOOK` in `docs/assets/guide.js`, which draws every page's navigation.
 
 ---
 
