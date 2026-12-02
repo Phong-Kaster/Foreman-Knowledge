@@ -577,7 +577,7 @@ Foreman-Knowledge/
     └── tests/                     pytest; fixtures are real transcript lines copied verbatim
 ```
 
-**Organisation Knowledge today:** 92 entries in 13 areas.
+**Organisation Knowledge today:** 93 entries in 13 areas.
 
 | Area | Entries | Area | Entries |
 |---|---|---|---|
