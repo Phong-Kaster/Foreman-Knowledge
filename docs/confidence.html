@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confidence and the first-attempt rate — Foreman-Knowledge</title>
+<meta name="description" content="Confidence and the first-attempt rate — Foreman-Knowledge, the knowledge layer of Foreman.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+</head>
+<body>
+<article class="doc" id="doc">
+<h1><span data-lang="vi">Độ tin cậy và tỉ lệ đúng lần đầu</span><span data-lang="en">Confidence and the first-attempt rate</span></h1>
+
+<section class="block" id="confidence-block">
+        <h2 id="confidence"><span data-lang="vi">Độ tin cậy và quên</span><span data-lang="en">Confidence and forgetting</span></h2>
+        <p data-lang="vi"><code>confidence.py</code> đếm, ở mọi pass, cho mọi entry đã accept:</p>
+        <p data-lang="en"><code>confidence.py</code> counts, on every pass, for every accepted entry:</p>
+        <ul data-lang="vi">
+          <li><strong>used</strong>: brief của Worker trong một session đã recall nó, một session đã mở nó, hoặc một session đã ghi file khớp <code>when.paths</code> của nó;</li>
+          <li><strong>helped</strong>: nó đã được dùng, và session đó không có lỗi nào của chính entry (không lỗi chứa text trong <code>when.errors</code>, không vi phạm check gắn id của nó).</li>
+        </ul>
+        <ul data-lang="en">
+          <li><strong>used</strong>: a session's Worker brief recalled it, a session opened it, or a session wrote a file its <code>when.paths</code> match;</li>
+          <li><strong>helped</strong>: it was used, and that session shows none of the entry's own failures (no error with its <code>when.errors</code> text, no check violation tagged with its id).</li>
+        </ul>
+        <p data-lang="vi">Entry được dùng ít nhất 5 lần mà giúp được dưới 30% số đó trở thành <strong>ứng viên nghỉ hưu</strong>. Orchestrator quyết định: các lỗi có thể là vấn đề mới ở cùng đoạn code, không phải entry sai.</p>
+        <p data-lang="en">An entry used at least 5 times that helped less than 30% of them becomes a <strong>retire candidate</strong>. The orchestrator decides: the failures may be a new problem at the same code, not the entry being wrong.</p>
+        <p data-lang="vi">Một entry chỉ bị cho nghỉ hưu (<code>status: retired</code>, kèm <code>retired_because</code>) khi một trích dẫn của nó đã mất hoặc mâu thuẫn với nó, commit nguồn bị revert, một Constraint mới hoặc open issue chỉ vào cùng đoạn code, hoặc confidence của nó thất bại như trên. <strong>Không bao giờ vì không được dùng.</strong> Trong một repo, pass cho nghỉ hưu trực tiếp trong pull request của nó; ở đây, việc nghỉ hưu được đề xuất như mọi thay đổi khác.</p>
+        <p data-lang="en">An entry is retired (<code>status: retired</code>, with <code>retired_because</code>) only when a citation it makes is gone or contradicts it, its source commit is reverted, a new Constraint or open issue points at the same code, or its confidence fails as above. <strong>Never for being unused.</strong> In a repository, a pass retires directly in its pull request; here, retirement is proposed like any other change.</p>
+</section>
+
+<section class="block" id="metric-block">
+        <h2 id="metric"><span data-lang="vi">Chỉ số duy nhất: tỉ lệ đúng lần đầu</span><span data-lang="en">The one metric: first-attempt rate</span></h2>
+        <p data-lang="vi"><code>metrics.py</code> đọc các digest và đếm, theo từng task của Foreman (T-001, T-002…), xem có Worker nào được dispatch cho nó là lần thử thứ hai không. Task và lần thử lấy từ header của brief (<code># WORKER BRIEF - T-003 (attempt 2 of 3)</code>), nếu không có thì từ tên của Worker.</p>
+        <p data-lang="en"><code>metrics.py</code> reads the digests and counts, per Foreman task (T-001, T-002…), whether any Worker dispatched for it was a second try. The task and the attempt come from the Worker's brief header (<code># WORKER BRIEF - T-003 (attempt 2 of 3)</code>), falling back to the Worker's name.</p>
+        <pre><code>first-attempt rate = tasks accepted on their first attempt / all tasks</code></pre>
+        <p data-lang="vi">Mọi pass báo tỉ lệ này và gọi tên nguyên nhân từng lần làm lại (<code>missing</code>, <code>not_delivered</code>, <code>ignored</code>, <code>new</code>; xem <a href="index.html#why-it-exists">Vì sao cần nó</a>). Theo thời gian, nó cho thấy Dreaming có đang làm Foreman tốt hơn không.</p>
+        <p data-lang="en">Every pass reports this rate and names the cause of each retry (<code>missing</code>, <code>not_delivered</code>, <code>ignored</code>, <code>new</code>; see <a href="index.html#why-it-exists">Why it exists</a>). Over time it shows whether Dreaming is making Foreman better.</p>
+</section>
+</article>
+<script src="assets/site.js"></script>
+</body>
+</html>

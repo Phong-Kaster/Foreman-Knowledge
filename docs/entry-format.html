@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Knowledge Entry format — Foreman-Knowledge</title>
+<meta name="description" content="The Knowledge Entry format — Foreman-Knowledge, the knowledge layer of Foreman.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+</head>
+<body>
+<article class="doc" id="doc">
+<h1><span data-lang="vi">Định dạng Knowledge Entry</span><span data-lang="en">The Knowledge Entry format</span></h1>
+
+<section class="block" id="entry-block">
+        <h2 id="entry"><span data-lang="vi">Định dạng Knowledge Entry</span><span data-lang="en">The Knowledge Entry format</span></h2>
+        <p data-lang="vi">Mọi entry có cùng hình dạng ở cả hai tầng. Định dạng đầy đủ, nguồn sự thật mà Foreman đọc, là <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/schema/knowledge-entry.md" target="_blank" rel="noopener"><code>schema/knowledge-entry.md</code></a>.</p>
+        <p data-lang="en">Every entry has the same shape in both tiers. The full format, the source of truth Foreman reads, is <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/schema/knowledge-entry.md" target="_blank" rel="noopener"><code>schema/knowledge-entry.md</code></a>.</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th data-lang="vi">Trường</th><th data-lang="en">Field</th><th data-lang="vi">Tác dụng</th><th data-lang="en">What it does</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td data-lang="vi">Kebab-case, duy nhất, trùng tên file, không bao giờ dùng lại.</td><td data-lang="en">Kebab-case, unique, the same as the file name, never reused.</td></tr>
+            <tr><td><code>kind</code></td><td data-lang="vi"><code>episode</code>, <code>lesson</code> hoặc <code>solution</code>.</td><td data-lang="en"><code>episode</code>, <code>lesson</code> or <code>solution</code>.</td></tr>
+            <tr><td><code>tier</code></td><td data-lang="vi"><code>repository</code> hoặc <code>organisation</code>, do tier test quyết định.</td><td data-lang="en"><code>repository</code> or <code>organisation</code>, decided by the tier test.</td></tr>
+            <tr><td><code>status</code></td><td data-lang="vi"><code>proposed</code>, <code>accepted</code> hoặc <code>retired</code>. Chỉ entry <code>accepted</code> đến được agent.</td><td data-lang="en"><code>proposed</code>, <code>accepted</code> or <code>retired</code>. Only <code>accepted</code> entries reach an agent.</td></tr>
+            <tr><td><code>summary</code></td><td data-lang="vi">Một dòng, tối đa 200 ký tự: phần duy nhất agent thấy trước khi quyết định mở entry.</td><td data-lang="en">One line, at most 200 characters: the only part an agent sees before it decides to open the entry.</td></tr>
+            <tr><td><code>when</code></td><td data-lang="vi">Các trigger gọi nó ra: <code>paths</code> (glob file), <code>tasks</code> (loại việc), <code>errors</code> (chuỗi lỗi chính xác).</td><td data-lang="en">The triggers that recall it: <code>paths</code> (file globs), <code>tasks</code> (kinds of work), <code>errors</code> (exact error text).</td></tr>
+            <tr><td><code>scope</code></td><td data-lang="vi">Chỉ tầng tổ chức, tuỳ chọn: những loại app nó đúng (<code>ads</code>, <code>imaging</code>, <code>media3</code>). Không có thì đúng mọi nơi (<a href="#scopes">Scope: quy tắc chỉ đúng ở một số app</a>).</td><td data-lang="en">Organisation only, optional: the kinds of app it holds in (<code>ads</code>, <code>imaging</code>, <code>media3</code>). Absent, it holds everywhere (<a href="#scopes">Scopes: rules that hold only in some apps</a>).</td></tr>
+            <tr><td><code>constraint</code></td><td data-lang="vi">Chỉ tầng repo: được mang nguyên văn trong mọi brief của Worker, bất kể task.</td><td data-lang="en">Repository only: carried verbatim in every Worker Brief, whatever the task.</td></tr>
+            <tr><td><code>check</code></td><td data-lang="vi">Tên một script check ép bài học trên các dòng Worker thêm vào.</td><td data-lang="en">The name of a script check that enforces the lesson on the lines a Worker adds.</td></tr>
+            <tr><td><code>evidence</code>, <code>confidence</code></td><td data-lang="vi">Gặp bao nhiêu lần và ở đâu; được dùng và giúp được bao nhiêu lần.</td><td data-lang="en">How often and where it was met; how often it was used and helped.</td></tr>
+            <tr><td><code>cites</code></td><td data-lang="vi">Chỉ tầng repo: tham chiếu <code>path:line</code>, được kiểm lại mỗi pass.</td><td data-lang="en">Repository only: <code>path:line</code> references, verified on every pass.</td></tr>
+            <tr><td><code>author</code></td><td data-lang="vi"><code>human</code> cho entry do người viết; Dreaming hiện chỉnh sửa trên các entry này đầu tiên, kèm phần khác biệt.</td><td data-lang="en"><code>human</code> for an entry a person wrote; Dreaming shows edits to these first, with their difference.</td></tr>
+          </tbody>
+        </table></div>
+        <p data-lang="vi"><strong>Phần thân</strong> giữ ngắn: tối đa 4 KB, nên dưới 2 KB. Lesson viết "<strong>Never</strong> X, because Y; instead Z." Episode là một câu chuyện ngắn: task, điều đã thử, điều thất bại, điều sửa được. Solution là các bước đánh số, nêu tên file chúng chạm vào.</p>
+        <p data-lang="en"><strong>The body</strong> stays short: at most 4 KB, aim for under 2 KB. A Lesson reads "<strong>Never</strong> X, because Y; instead Z." An Episode is a short story: the task, what was tried, what failed, what fixed it. A Solution is numbered steps naming the files they touch.</p>
+</section>
+
+<section class="block" id="scopes-block">
+        <h2 id="scopes"><span data-lang="vi">Scope: quy tắc chỉ đúng ở một số app</span><span data-lang="en">Scopes: rules that hold only in some apps</span></h2>
+        <p data-lang="vi">Có tri thức tổ chức đúng ở mọi app có một bộ phận nào đó, và vô nghĩa ở chỗ khác: badge "Ad" trên nội dung khoá bằng rewarded cần có rewarded ads; bài học Media3 cần Media3. Một glob file không nói được điều đó, nên khi chưa có scope, các entry ấy hiện ra cả ở app không có ads và không có Media3.</p>
+        <p data-lang="en">Some organisation knowledge is true in every app that has a certain part, and meaningless elsewhere: an "Ad" badge on rewarded-locked content needs rewarded ads; a Media3 lesson needs Media3. A file glob cannot say that, so without scopes those entries came back in apps with no ads and no Media3.</p>
+        <ul data-lang="vi">
+          <li>Một entry tổ chức có <code>scope</code> chỉ đến repo đã khai báo ít nhất một scope trong đó. Entry không có scope đến mọi repo.</li>
+          <li>Repo khai báo scope trong <code>~/.foreman/config.json</code> của chủ repo: <code>"scopes": {"&lt;repository root&gt;": ["ads"]}</code>. <code>/foreman</code> ghi chúng vào <code>.harness/org/SCOPES</code> khi khởi chạy; <code>recall</code> và <code>check</code> đọc file đó.</li>
+          <li>Repo không khai báo gì chỉ nhận entry không có scope (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-058-an-organisation-entry-may-name-the-kinds-of-app-it-holds-in.md" target="_blank" rel="noopener">ADR-058</a>).</li>
+          <li>Chỉ đặt scope khi quy tắc nói về một bộ phận mà vài app không có. Quy tắc về cách viết Kotlin, test hay viết tài liệu đúng mọi nơi và không có scope. Dùng lại scope đã có trước khi tạo cái mới.</li>
+        </ul>
+        <ul data-lang="en">
+          <li>An organisation entry with a <code>scope</code> reaches only a repository that declared at least one of those scopes. An entry without one reaches every repository.</li>
+          <li>A repository declares its scopes in the owner's <code>~/.foreman/config.json</code>: <code>"scopes": {"&lt;repository root&gt;": ["ads"]}</code>. <code>/foreman</code> writes them to <code>.harness/org/SCOPES</code> at launch; <code>recall</code> and <code>check</code> read that file.</li>
+          <li>A repository that declared nothing gets only unscoped entries (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-058-an-organisation-entry-may-name-the-kinds-of-app-it-holds-in.md" target="_blank" rel="noopener">ADR-058</a>).</li>
+          <li>Give a scope only when the rule is about a part some apps lack. A rule about how to write Kotlin, test or document holds everywhere and has none. Reuse a scope already in use before inventing one.</li>
+        </ul>
+</section>
+</article>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Knowledge reaches a Worker — Foreman-Knowledge</title>
+<meta name="description" content="How Knowledge reaches a Worker — Foreman-Knowledge, the knowledge layer of Foreman.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+</head>
+<body>
+<article class="doc" id="doc">
+<h1><span data-lang="vi">Knowledge đến Worker như thế nào</span><span data-lang="en">How Knowledge reaches a Worker</span></h1>
+
+        
+        <figure class="dia reveal" aria-label="How Knowledge reaches a Worker">
+          <figcaption><span data-lang="vi">Từ một commit được ghim đến một Worker không thể nộp code vi phạm quy tắc</span><span data-lang="en">From a pinned commit to a Worker that cannot hand in a broken rule</span></figcaption>
+          <div class="legend"><span><i class="code"></i><span data-lang="vi">Script</span><span data-lang="en">Script</span></span><span><i class="chk"></i>Foreman</span><span><i class="wk"></i>Worker</span></div>
+          <ol class="track">
+            <li><span class="tn">1</span><div class="nd chk"><b data-lang="vi"><code>/foreman</code> khởi chạy</b><b data-lang="en"><code>/foreman</code> launches</b><span class="s" data-lang="vi">ghim <code>main</code> của repo này vào <code>.harness/org/</code>, ghi file <code>SCOPES</code></span><span class="s" data-lang="en">pins this repository's <code>main</code> into <code>.harness/org/</code>, writes <code>SCOPES</code></span></div></li>
+            <li><span class="tn">2</span><div class="nd code"><b data-lang="vi">Orchestrator hỏi <code>knowledge.py</code></b><b data-lang="en">The Orchestrator asks <code>knowledge.py</code></b><span class="s" data-lang="vi"><code>constraints</code>: mọi Constraint nguyên văn · <code>recall</code>: tối đa 8 entry khớp task</span><span class="s" data-lang="en"><code>constraints</code>: every Constraint, verbatim · <code>recall</code>: up to 8 entries matching the task</span></div></li>
+            <li><span class="tn">3</span><div class="nd chk"><b data-lang="vi">Brief = task + Constraint + entry gọi ra</b><b data-lang="en">Brief = task + Constraints + recalled entries</b><span class="s" data-lang="vi">một hook từ chối khởi động Worker nếu brief thiếu entry được gọi ra</span><span class="s" data-lang="en">a hook refuses to start a Worker whose Brief lacks its recalled entries</span></div></li>
+            <li><span class="tn">4</span><div class="nd wk"><b data-lang="vi">Worker viết code, rồi compile</b><b data-lang="en">The Worker writes, then compiles</b><span class="s" data-lang="vi">bước compile chạy <code>knowledge.py check</code> trên các dòng nó thêm</span><span class="s" data-lang="en">its compile step runs <code>knowledge.py check</code> on the lines it added</span></div></li>
+            <li><span class="tn">5</span><div class="nd code"><b data-lang="vi">Nộp sạch</b><b data-lang="en">Clean hand-in</b><span class="s" data-lang="vi">check còn fail thì bị trả lại để sửa, tối đa ba lần</span><span class="s" data-lang="en">a check still failing sends it back to fix the lines, at most three times</span></div></li>
+          </ol>
+          <div class="dia-read">
+            <p class="dia-key"><span data-lang="vi"><b>Ý chính:</b> Foreman không bao giờ tự đọc file entry; nó hỏi <code>knowledge.py</code> bốn câu, nên định dạng có thể đổi mà Foreman không phải đổi.</span><span data-lang="en"><b>In one line:</b> Foreman never reads an entry file itself; it asks <code>knowledge.py</code> four questions, so the format can change without Foreman changing.</span></p>
+            <p class="dia-h" data-lang="vi">Cách đọc.</p><p class="dia-h" data-lang="en">How to read it.</p>
+            <ol class="dia-notes">
+              <li><span class="cn dot"></span><p data-lang="vi">Đọc từ trên xuống, theo thời gian. Bước 1 xảy ra một lần mỗi lần khởi chạy; bước 2–5 xảy ra cho mỗi Worker.</p><p data-lang="en">Read top down, in time order. Step 1 happens once per launch; steps 2–5 happen for every Worker.</p></li>
+              <li><span class="cn dot"></span><p data-lang="vi">Hook ở bước 3: <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-052-a-worker-is-dispatched-only-with-a-complete-brief-and-its-compile-step-runs-the-learned-checks.md" target="_blank" rel="noopener">ADR-052</a>. Nộp sạch ở bước 5: <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-055-a-worker-does-not-hand-in-lines-that-break-a-learned-rule.md" target="_blank" rel="noopener">ADR-055</a>.</p><p data-lang="en">The hook in step 3: <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-052-a-worker-is-dispatched-only-with-a-complete-brief-and-its-compile-step-runs-the-learned-checks.md" target="_blank" rel="noopener">ADR-052</a>. The clean hand-in in step 5: <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-055-a-worker-does-not-hand-in-lines-that-break-a-learned-rule.md" target="_blank" rel="noopener">ADR-055</a>.</p></li>
+            </ol>
+          </div>
+        </figure>
+        <p data-lang="vi">Bốn lệnh (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-051-foreman-reaches-knowledge-only-through-foreman-knowledges-three-command-port.md" target="_blank" rel="noopener">ADR-051</a>):</p>
+        <p data-lang="en">The four commands (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-051-foreman-reaches-knowledge-only-through-foreman-knowledges-three-command-port.md" target="_blank" rel="noopener">ADR-051</a>):</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th data-lang="vi">Lệnh</th><th data-lang="en">Command</th><th data-lang="vi">Dùng để</th><th data-lang="en">Used for</th></tr></thead>
+          <tbody>
+            <tr><td><code>constraints</code></td><td data-lang="vi">Mọi Constraint của repo, nguyên văn và đúng thứ tự: khối mà mọi brief của Worker mang theo.</td><td data-lang="en">Every repository Constraint, verbatim and in order: the block every Worker Brief carries.</td></tr>
+            <tr><td><code>recall</code></td><td data-lang="vi">Dòng tóm tắt của mỗi entry áp dụng cho một task: file của nó khớp <code>when.paths</code>, hoặc lỗi của nó chứa chuỗi <code>when.errors</code>. Cả repo và tổ chức, tốt nhất trước, tối đa 8.</td><td data-lang="en">The summary line of each entry that applies to a task: its files match <code>when.paths</code>, or its error contains a <code>when.errors</code> text. Repository and organisation, best first, at most 8.</td></tr>
+            <tr><td><code>add</code></td><td data-lang="vi">Lưu một entry engine soạn trong lúc chạy (chỉ tầng repo), sau khi kiểm tra.</td><td data-lang="en">Files an entry the engine drafted during a run (repository tier only), validated first.</td></tr>
+            <tr><td><code>check</code></td><td data-lang="vi">Chạy check của mọi entry có <code>when.paths</code> khớp một file đã đổi, chỉ trên các dòng được thêm.</td><td data-lang="en">Runs the check of every entry whose <code>when.paths</code> match a changed file, on the added lines only.</td></tr>
+          </tbody>
+        </table></div>
+</article>
+<script src="assets/site.js"></script>
+</body>
+</html>
