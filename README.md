@@ -8,7 +8,7 @@ That is the whole idea. The rest of this page explains it slowly — small words
 > Scripts count. Models judge. The owner decides.
 > Nothing is learned until a person merges it.
 
-📖 **Prefer to read this as a web page?** [**phong-kaster.github.io/Foreman-Knowledge**](https://phong-kaster.github.io/Foreman-Knowledge/) — the same content, bilingual (English / Tiếng Việt), with a navigable sidebar. This README stays the source of truth.
+📖 **Prefer to read this as a web page?** [**phong-kaster.github.io/Foreman-Knowledge**](https://phong-kaster.github.io/Foreman-Knowledge/) — the same content, bilingual (English / Tiếng Việt), as ten linked pages with a table of contents. This README stays the source of truth.
 
 ## Contents
 
@@ -562,7 +562,8 @@ Every pass reports this rate and names the cause of each retry (`missing`, `not_
 ```
 Foreman-Knowledge/
 ├── README.md                      this page (source of truth)
-├── docs/index.html                the same content as a bilingual web page (GitHub Pages)
+├── docs/                          the same content as a bilingual web guide (GitHub Pages);
+│                                  assets/site.js draws its navigation
 ├── DREAMING.md                    the Steering File: what Dreaming cares about and ignores (owner only)
 ├── schema/knowledge-entry.md      the Knowledge Entry format, the source of truth Foreman reads
 │
@@ -642,7 +643,8 @@ Rules for agents working here:
 - Never write an entry except through `entry.write`; never edit `DREAMING.md`.
 - A test fixture is a real transcript line copied verbatim, never a tidied one.
 - No dependency outside the standard library (pytest for tests only).
-- When this README changes, update `docs/index.html` (both languages) in the same commit.
+- When this README changes, update the matching page under `docs/` (both languages) in the same commit.
+  A new page is added to `NAV` in `docs/assets/site.js`, which draws every page's navigation.
 
 ---
 

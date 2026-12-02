@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get started — Foreman-Knowledge</title>
+<meta name="description" content="Get started — Foreman-Knowledge, the knowledge layer of Foreman.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+</head>
+<body>
+<article class="doc" id="doc">
+<h1><span data-lang="vi">Bắt đầu</span><span data-lang="en">Get started</span></h1>
+<p class="lede" data-lang="vi">Cài skill <code>/dream</code> một lần và nối nó với Foreman. Mất khoảng năm phút.</p>
+<p class="lede" data-lang="en">Install the <code>/dream</code> skill once and connect it to Foreman. About five minutes.</p>
+
+<section class="block" id="before-you-start-block">
+        <h2 id="before-you-start"><span data-lang="vi">Trước khi bắt đầu</span><span data-lang="en">Before you start</span></h2>
+        <div class="tablewrap"><table>
+          <thead><tr><th data-lang="vi">Bạn cần</th><th data-lang="en">You need</th><th data-lang="vi">Vì sao</th><th data-lang="en">Why</th></tr></thead>
+          <tbody>
+            <tr><td data-lang="vi"><strong>Một bản clone của repo này</strong></td><td data-lang="en"><strong>A clone of this repository</strong></td><td data-lang="vi">Skill chạy từ đó, và <code>/dream org</code> mở pull request ở đây.</td><td data-lang="en">The skill runs from it, and <code>/dream org</code> writes its pull requests here.</td></tr>
+            <tr><td data-lang="vi"><strong>Claude Code</strong>, đã đăng nhập</td><td data-lang="en"><strong>Claude Code</strong>, logged in</td><td data-lang="vi">Skill chạy bên trong nó; nó điều phối các agent phân tích.</td><td data-lang="en">The skill runs inside it; it dispatches the analyst agents.</td></tr>
+            <tr><td><strong>Python 3</strong></td><td data-lang="vi">Mọi script chỉ dùng thư viện chuẩn. Không cần <code>pip install</code>.</td><td data-lang="en">Every script uses the standard library only. Nothing to <code>pip install</code>.</td></tr>
+            <tr><td data-lang="vi"><strong>git</strong> và <strong>GitHub CLI (<code>gh</code>)</strong>, đã đăng nhập</td><td data-lang="en"><strong>git</strong> and <strong>GitHub CLI (<code>gh</code>)</strong>, logged in</td><td data-lang="vi">Một pass push branch và mở pull request bằng <code>gh</code>.</td><td data-lang="en">A pass pushes a branch and opens its pull request with <code>gh</code>.</td></tr>
+            <tr><td data-lang="vi"><strong>Một repo dùng Foreman</strong></td><td data-lang="en"><strong>A repository that uses Foreman</strong></td><td data-lang="vi">Các session Claude Code của nó là thứ một repository pass đọc.</td><td data-lang="en">Its Claude Code sessions are what a repository pass reads.</td></tr>
+          </tbody>
+        </table></div>
+</section>
+
+<section class="block" id="install-block">
+        <h2 id="install"><span data-lang="vi">Cài skill một lần</span><span data-lang="en">Install the skill once</span></h2>
+        <p data-lang="vi">Link skill vào thư mục skill cấp user, để nó luôn chạy bản <code>main</code> bạn pull gần nhất:</p>
+        <p data-lang="en">Link the skill into your user-level skills, so it always runs the <code>main</code> you last pulled:</p>
+        <div class="codewrap"><pre><code id="code-install-win">:: Windows (cmd)
+mklink /J "%USERPROFILE%\.claude\skills\dream" "&lt;clone&gt;\skills\dream"</code></pre><button class="copybtn" data-copy-target="code-install-win" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+        <div class="codewrap"><pre><code id="code-install-nix"># macOS / Linux
+ln -s &lt;clone&gt;/skills/dream ~/.claude/skills/dream</code></pre><button class="copybtn" data-copy-target="code-install-nix" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+        <p data-lang="vi">Pull repo này là cập nhật skill. Không cần cài lại.</p>
+        <p data-lang="en">Pulling this repository updates the skill. There is nothing to reinstall.</p>
+</section>
+
+<section class="block" id="connect-block">
+        <h2 id="connect"><span data-lang="vi">Kết nối với Foreman</span><span data-lang="en">Connect it to Foreman</span></h2>
+        <p data-lang="vi">Không cần cấu hình tay. Lần đầu bạn chạy <code>/foreman</code>, nó hỏi đường dẫn tới bản clone Foreman-Knowledge của bạn và nhớ nó trong <code>~/.foreman/config.json</code>. Từ đó, mỗi lần khởi chạy, nó ghim commit trên <code>main</code> của repo này vào <code>.harness/org/</code> của repo đang dùng (git bỏ qua thư mục này), nên một lần chạy đọc đúng một phiên bản Organisation Knowledge từ đầu đến cuối.</p>
+        <p data-lang="en">Nothing to configure by hand. The first time you run <code>/foreman</code>, it asks for the path of your Foreman-Knowledge clone and remembers it in <code>~/.foreman/config.json</code>. From then on, every launch pins the commit on this repository's <code>main</code> into the consumer's <code>.harness/org/</code> (git-ignored), so a run reads one fixed version of the Organisation Knowledge from start to end.</p>
+        <p data-lang="vi">Không có bản clone, hoặc không có Python 3? Foreman vẫn chạy như trước, với Knowledge được giữ bằng tay trong <code>PROJECT.md</code>.</p>
+        <p data-lang="en">No clone, or no Python 3? Foreman works as before, with its Knowledge kept by hand in <code>PROJECT.md</code>.</p>
+</section>
+</article>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The repository — Foreman-Knowledge</title>
+<meta name="description" content="The repository — Foreman-Knowledge, the knowledge layer of Foreman.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+</head>
+<body>
+<article class="doc" id="doc">
+<h1><span data-lang="vi">Repo này</span><span data-lang="en">The repository</span></h1>
+<p class="lede" data-lang="vi">Trong repo có gì, nó phụ thuộc vào gì, cách làm việc trên nó, và trạng thái hiện nay.</p>
+<p class="lede" data-lang="en">What is in the repository, what it depends on, how to work on it, and where it stands.</p>
+
+<section class="block" id="contents-block">
+
+      <h2 id="contents"><span data-lang="vi">Trong repo có gì</span><span data-lang="en">What's in this repo</span></h2>
+      <pre class="treeblock"><code>Foreman-Knowledge/
+├── README.md                      this page (source of truth)
+├── docs/index.html                the same content as a bilingual web page (GitHub Pages)
+├── DREAMING.md                    the Steering File (owner only)
+├── schema/knowledge-entry.md      the Knowledge Entry format Foreman reads
+│
+├── entries/&lt;area&gt;/&lt;id&gt;.md         ← ORGANISATION KNOWLEDGE — one entry per file
+├── dreaming/&lt;date&gt;.md             reports of /dream org passes
+│
+└── skills/dream/                  ← THE SKILL — what your user skills link to
+    ├── SKILL.md                   the orchestrator's instructions
+    ├── prompts/                   the session-analyst and orchestrator prompts
+    ├── scripts/                   Python 3, standard library only, no network, no model
+    └── tests/                     pytest; fixtures are real transcript lines</code></pre>
+      <p data-lang="vi"><strong>Organisation Knowledge hiện nay:</strong> 92 entry trong 13 nhóm.</p>
+      <p data-lang="en"><strong>Organisation Knowledge today:</strong> 92 entries in 13 areas.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th data-lang="vi">Nhóm</th><th data-lang="en">Area</th><th data-lang="vi">Số entry</th><th data-lang="en">Entries</th></tr></thead>
+        <tbody>
+          <tr><td><code>testing</code></td><td>26</td></tr>
+          <tr><td><code>architecture</code></td><td>18</td></tr>
+          <tr><td><code>ui</code></td><td>13</td></tr>
+          <tr><td><code>code-style</code></td><td>8</td></tr>
+          <tr><td><code>imaging</code></td><td>6</td></tr>
+          <tr><td><code>build</code>, <code>docs</code></td><td data-lang="vi">mỗi nhóm 5</td><td data-lang="en">5 each</td></tr>
+          <tr><td><code>tooling</code></td><td>4</td></tr>
+          <tr><td><code>media</code>, <code>formatting</code></td><td data-lang="vi">mỗi nhóm 2</td><td data-lang="en">2 each</td></tr>
+          <tr><td><code>workflow</code>, <code>git</code>, <code>device</code></td><td data-lang="vi">mỗi nhóm 1</td><td data-lang="en">1 each</td></tr>
+        </tbody>
+      </table></div>
+      <h3 id="the-scripts"><span data-lang="vi">Các script</span><span data-lang="en">The scripts</span></h3>
+      <p data-lang="vi">Chạy mỗi script bằng <code>python -I skills/dream/scripts/&lt;script&gt; …</code>.</p>
+      <p data-lang="en">Run each as <code>python -I skills/dream/scripts/&lt;script&gt; …</code>.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Script</th><th data-lang="vi">Làm gì</th><th data-lang="en">Does</th></tr></thead>
+        <tbody>
+          <tr><td><code>dream.py prepare &lt;repo&gt;</code> / <code>land &lt;workdir&gt;</code></td><td data-lang="vi">Hai bước script của một repository pass (<a href="how-it-works.html#repo-pass">Một repository pass, từng bước</a>).</td><td data-lang="en">The two script steps of a repository pass (<a href="how-it-works.html#repo-pass">A repository pass, step by step</a>).</td></tr>
+          <tr><td><code>dream_org.py prepare</code> / <code>land &lt;workdir&gt;</code></td><td data-lang="vi">Hai bước script của một organisation pass (<a href="how-it-works.html#org-pass">Một organisation pass, từng bước</a>).</td><td data-lang="en">The two script steps of an organisation pass (<a href="how-it-works.html#org-pass">An organisation pass, step by step</a>).</td></tr>
+          <tr><td><code>digest.py &lt;repo&gt; &lt;out&gt; [--days N] [--limit N]</code></td><td data-lang="vi">Mỗi session một digest JSON ≤ 30 KB (kể cả worktree), cộng <code>index.json</code> chứa watermark.</td><td data-lang="en">One ≤ 30 KB JSON digest per session (worktrees included), plus <code>index.json</code> with the watermark.</td></tr>
+          <tr><td><code>metrics.py &lt;digest_dir&gt;</code></td><td data-lang="vi">Tỉ lệ đúng lần đầu.</td><td data-lang="en">The first-attempt rate.</td></tr>
+          <tr><td><code>confidence.py &lt;knowledge_dir&gt; &lt;digest_dir&gt;</code></td><td data-lang="vi">Used / helped cho từng entry; ứng viên nghỉ hưu.</td><td data-lang="en">Used / helped per entry; retire candidates.</td></tr>
+          <tr><td><code>apply.py &lt;knowledge_dir&gt; &lt;decisions.json&gt;</code></td><td data-lang="vi">Áp các quyết định của pass: cách duy nhất một pass ghi.</td><td data-lang="en">Applies a pass's decisions: the only way a pass writes.</td></tr>
+          <tr><td><code>pr_body.py</code></td><td data-lang="vi">Tiêu đề và nội dung pull request (tiếng Anh hoặc tiếng Việt).</td><td data-lang="en">The pull request's title and body (English or Vietnamese).</td></tr>
+          <tr><td><code>entry.py validate &lt;dir&gt;</code></td><td data-lang="vi">Kiểm tra mọi entry trong một thư mục; exit 1 nếu có lỗi. Mọi lần ghi đi qua <code>entry.write</code>.</td><td data-lang="en">Validates every entry under a folder; exit 1 on any error. Every write goes through <code>entry.write</code>.</td></tr>
+          <tr><td><code>knowledge.py constraints / recall / add / check</code></td><td data-lang="vi">Cổng mà Foreman dùng (<a href="delivery.html">Knowledge đến Worker như thế nào</a>).</td><td data-lang="en">The port Foreman uses (<a href="delivery.html">How Knowledge reaches a Worker</a>).</td></tr>
+          <tr><td><code>match.py</code>, <code>checks.py</code></td><td data-lang="vi">Recall theo trigger; các check theo dòng đứng sau <code>knowledge.py check</code>.</td><td data-lang="en">Recall by trigger; the line checks behind <code>knowledge.py check</code>.</td></tr>
+          <tr><td><code>project.py generate &lt;knowledge_dir&gt;</code></td><td data-lang="vi">Tạo lại <code>PROJECT.md</code> của repo dùng Foreman từ các entry. Không bao giờ sửa tay <code>PROJECT.md</code>.</td><td data-lang="en">Rebuilds a consumer's <code>PROJECT.md</code> from its entries. Never edit <code>PROJECT.md</code> by hand.</td></tr>
+          <tr><td><code>project.py compare &lt;old&gt; &lt;new&gt;</code></td><td data-lang="vi">Cùng Constraint, cùng thứ tự?</td><td data-lang="en">Same Constraints, same order?</td></tr>
+          <tr><td><code>convert.py &lt;copy_of_knowledge_dir&gt;</code></td><td data-lang="vi">Dùng một lần: biến <code>PROJECT.md</code> viết tay thành entry. Chạy trên một bản sao.</td><td data-lang="en">One-off: turns a hand-written <code>PROJECT.md</code> into entries. Run it on a copy.</td></tr>
+        </tbody>
+      </table></div>
+</section>
+
+<section class="block" id="deps-block">
+
+      <h2 id="deps"><span data-lang="vi">Foreman-Knowledge phụ thuộc vào gì</span><span data-lang="en">What Foreman-Knowledge depends on</span></h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th data-lang="vi">Công cụ</th><th data-lang="en">Tool</th><th data-lang="vi">Vì sao</th><th data-lang="en">Why</th><th data-lang="vi">Cần không</th><th data-lang="en">Needed</th><th data-lang="vi">Nguồn</th><th data-lang="en">Source</th></tr></thead>
+        <tbody>
+          <tr><td>Python 3</td><td data-lang="vi">Chạy mọi script, và <code>knowledge.py</code> cho Foreman. Chỉ thư viện chuẩn.</td><td data-lang="en">Runs every script, and <code>knowledge.py</code> for Foreman. Standard library only.</td><td data-lang="vi">bắt buộc</td><td data-lang="en">required</td><td><a href="https://github.com/python/cpython" target="_blank" rel="noopener">python/cpython</a></td></tr>
+          <tr><td>Claude Code CLI</td><td data-lang="vi">Chạy skill <code>/dream</code> và điều phối các analyst.</td><td data-lang="en">Runs the <code>/dream</code> skill and dispatches its analysts.</td><td data-lang="vi">bắt buộc cho một pass; Foreman dùng <code>knowledge.py</code> thì không cần</td><td data-lang="en">required for a pass; Foreman's use of <code>knowledge.py</code> does not need it</td><td><a href="https://github.com/anthropics/claude-code" target="_blank" rel="noopener">anthropics/claude-code</a></td></tr>
+          <tr><td>Git</td><td data-lang="vi">Worktree, branch và commit của mọi pass; Watermark và các commit được ghim.</td><td data-lang="en">Worktrees, branches and commits of every pass; the Watermark and pinned commits.</td><td data-lang="vi">bắt buộc</td><td data-lang="en">required</td><td><a href="https://github.com/git/git" target="_blank" rel="noopener">git/git</a></td></tr>
+          <tr><td>GitHub CLI (<code>gh</code>)</td><td data-lang="vi">Mở và comment lên các pull request Dreaming.</td><td data-lang="en">Opens and comments on the Dreaming pull requests.</td><td data-lang="vi">bắt buộc cho một pass</td><td data-lang="en">required for a pass</td><td><a href="https://github.com/cli/cli" target="_blank" rel="noopener">cli/cli</a></td></tr>
+          <tr><td>pytest</td><td data-lang="vi">Test các script. Chỉ dùng khi phát triển repo này.</td><td data-lang="en">Tests the scripts. Used only when developing this repository.</td><td data-lang="vi">chỉ khi phát triển</td><td data-lang="en">development only</td><td><a href="https://github.com/pytest-dev/pytest" target="_blank" rel="noopener">pytest-dev/pytest</a></td></tr>
+        </tbody>
+      </table></div>
+      <p data-lang="vi">Không cài package nào vào repo nào, và không tải gì từ mạng.</p>
+      <p data-lang="en">No package is installed into any repository, and nothing is fetched from the network.</p>
+</section>
+
+<section class="block" id="working-block">
+
+      <h2 id="working"><span data-lang="vi">Làm việc trên repo này</span><span data-lang="en">Working on this repository</span></h2>
+      <p data-lang="vi">Chạy test:</p><p data-lang="en">Run the tests:</p>
+      <div class="codewrap"><pre><code id="code-tests">python -m pytest skills/dream/tests -q</code></pre><button class="copybtn" data-copy-target="code-tests" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+      <p data-lang="vi">Tạo digest cho một repo bằng tay, để xem một pass sẽ đọc gì:</p><p data-lang="en">Digest a repository by hand, to see what a pass would read:</p>
+      <div class="codewrap"><pre><code id="code-digest">python -I skills/dream/scripts/digest.py &lt;path to a repository&gt; &lt;out&gt; --days 7 --limit 20</code></pre><button class="copybtn" data-copy-target="code-digest" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+      <p data-lang="vi">Quy tắc cho agent làm việc ở đây:</p><p data-lang="en">Rules for agents working here:</p>
+      <ul data-lang="vi">
+        <li>Không bao giờ ghi entry ngoài <code>entry.write</code>; không bao giờ sửa <code>DREAMING.md</code>.</li>
+        <li>Fixture của test là một dòng transcript thật, chép nguyên văn, không bao giờ là bản đã chỉnh cho gọn.</li>
+        <li>Không dependency nào ngoài thư viện chuẩn (pytest chỉ dùng cho test).</li>
+        <li>Khi README này đổi, cập nhật <code>docs/index.html</code> (cả hai ngôn ngữ) trong cùng commit.</li>
+      </ul>
+      <ul data-lang="en">
+        <li>Never write an entry except through <code>entry.write</code>; never edit <code>DREAMING.md</code>.</li>
+        <li>A test fixture is a real transcript line copied verbatim, never a tidied one.</li>
+        <li>No dependency outside the standard library (pytest for tests only).</li>
+        <li>When this README changes, update <code>docs/index.html</code> (both languages) in the same commit.</li>
+      </ul>
+      <p data-lang="vi">Thiết kế và mọi quyết định đằng sau: <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md" target="_blank" rel="noopener">ADR-050</a> của Foreman và <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/proposals/2026-11-11-dreaming-plan.md" target="_blank" rel="noopener">kế hoạch Dreaming</a>.</p>
+      <p data-lang="en">The design and every decision behind it: Foreman's <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md" target="_blank" rel="noopener">ADR-050</a> and <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/proposals/2026-11-11-dreaming-plan.md" target="_blank" rel="noopener">the Dreaming plan</a>.</p>
+</section>
+
+<section class="block" id="status-block">
+
+      <h2 id="status"><span data-lang="vi">Trạng thái</span><span data-lang="en">Status</span></h2>
+      <p data-lang="vi"><strong>Đang dùng trên dự án thật.</strong></p>
+      <p data-lang="en"><strong>In use on real projects.</strong></p>
+      <div class="card">
+        <div class="status-item"><span class="status-badge done" data-lang="vi">Đã xây</span><span class="status-badge done" data-lang="en">Built</span><div><p data-lang="vi">Giai đoạn P1–P6 của kế hoạch Dreaming. <code>/dream</code> chạy trọn vẹn lần đầu trên Foreman-Proving-Ground ngày 2026-11-16, không bước thủ công nào (<code>db532b7</code>). 97 test pass.</p><p data-lang="en">Phases P1–P6 of the Dreaming plan. <code>/dream</code> first ran end to end on Foreman-Proving-Ground on 2026-11-16, with no manual step (<code>db532b7</code>). 97 tests pass.</p></div></div>
+        <div class="status-item"><span class="status-badge done" data-lang="vi">Đang chạy</span><span class="status-badge done" data-lang="en">Running</span><div><p data-lang="vi">Foreman chạy <code>/dream</code> ở cuối mọi lần chạy <code>DONE</code> / <code>DONE_PARTIAL</code>. Đã có mười organisation pass (2026-11-16 → 2026-12-02), nâng Organisation Knowledge lên 92 entry.</p><p data-lang="en">Foreman runs <code>/dream</code> at the end of every <code>DONE</code> / <code>DONE_PARTIAL</code> run. Ten organisation passes so far (2026-11-16 → 2026-12-02), which grew Organisation Knowledge to 92 entries.</p></div></div>
+        <div class="status-item"><span class="status-badge done" data-lang="vi">Được ép</span><span class="status-badge done" data-lang="en">Enforced</span><div><p data-lang="vi">Bốn learned check chạy trong bước compile của mọi Worker.</p><p data-lang="en">Four learned checks run in every Worker's compile step.</p></div></div>
+        <div class="status-item"><span class="status-badge wip" data-lang="vi">Chưa xây</span><span class="status-badge wip" data-lang="en">Not built yet</span><div><p data-lang="vi"><code>/dream</code> tự chạy sau khi một Loop Branch được merge. Hiện nó chạy ở cuối một lần chạy Foreman, hoặc khi bạn gõ nó.</p><p data-lang="en"><code>/dream</code> starting by itself after a Loop Branch is merged. Today it runs at the end of a Foreman run, or when you type it.</p></div></div>
+        <div class="status-item"><span class="status-badge wip" data-lang="vi">Chủ repo cần làm</span><span class="status-badge wip" data-lang="en">Owner to do</span><div><p data-lang="vi"><code>DREAMING.md</code> vẫn đánh dấu <em>Draft, 2026-11-13</em>. Sửa nó và xoá ghi chú đó để biến nó thành của bạn.</p><p data-lang="en"><code>DREAMING.md</code> is still marked <em>Draft, 2026-11-13</em>. Edit it and delete the note to make it yours.</p></div></div>
+      </div>
+      <p data-lang="vi">Repo này cố ý giữ nhỏ. Cấu trúc mới phải tự chứng minh giá trị qua sử dụng thật, không phải qua độ phức tạp dự đoán trước.</p>
+      <p data-lang="en">This repo stays deliberately small. New structure has to earn its place through real use, not anticipated complexity.</p>
+</section>
+</article>
+<script src="assets/site.js"></script>
+</body>
+</html>

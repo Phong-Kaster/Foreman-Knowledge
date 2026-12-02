@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The principles behind it — Foreman-Knowledge</title>
+<meta name="description" content="The principles behind it — Foreman-Knowledge, the knowledge layer of Foreman.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+</head>
+<body>
+<article class="doc" id="doc">
+<h1><span data-lang="vi">Các nguyên tắc phía sau</span><span data-lang="en">The principles behind it</span></h1>
+<p class="lede" data-lang="vi">Năm ý tưởng gánh toàn bộ thiết kế. Từ ngữ đơn giản trước, tên thật sau.</p>
+<p class="lede" data-lang="en">Five ideas carry the whole design. Small words first, real name second.</p>
+
+<section class="block" id="p-night-block">
+        <h2 id="p-night"><span data-lang="vi">Ca đêm đọc nhật ký</span><span data-lang="en">The night shift that reads the diaries</span></h2>
+        <p data-lang="vi"><em>Agent không nhớ gì giữa các task. Transcript của nó nhớ tất cả. Dreaming đọc transcript sau khi làm xong, không phải trong lúc làm, và biến chúng thành vài quy tắc ngắn.</em></p>
+        <p data-lang="en"><em>An agent remembers nothing between tasks. Its transcript remembers everything. Dreaming reads the transcripts after the work, not during it, and turns them into a few short rules.</em></p>
+        <p data-lang="vi">Làm sau lần chạy, trong một pull request riêng, giữ hai việc tách biệt: lần chạy được đánh giá qua code, pass được đánh giá qua bài học, và bạn có thể nhận cái này mà không nhận cái kia.<br>→ <em>tuyển chọn ngoài luồng</em> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md" target="_blank" rel="noopener">ADR-050</a>)</p>
+        <p data-lang="en">Doing it after the run, in a separate pull request, keeps the two jobs apart: the run is judged on its code, the pass on its lessons, and you can accept one without the other.<br>→ <em>out-of-band curation</em> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md" target="_blank" rel="noopener">ADR-050</a>)</p>
+</section>
+
+<section class="block" id="p-split-block">
+        <h2 id="p-split"><span data-lang="vi">Script đếm, model phán đoán, chủ repo quyết định</span><span data-lang="en">Scripts count, models judge, the owner decides</span></h2>
+        <p data-lang="vi"><em>Mọi thứ đếm được hay kiểm được là script. Mọi thứ cần phán đoán là model. Mọi thứ thay đổi điều agent được dặn là một người.</em></p>
+        <p data-lang="en"><em>Anything that can be counted or checked is a script. Anything that needs judgement is a model. Anything that changes what agents are told is a person.</em></p>
+        <p data-lang="vi">Model không bao giờ chọn session, không bao giờ ghi file, không bao giờ commit. Nó đọc digest và quyết định điều gì đáng giữ. Script kiểm tra mọi entry trước khi ghi bất kỳ entry nào, và một người merge. Mỗi phần chỉ làm việc nó đáng tin cậy.<br>→ <em>phân công lao động</em> (<a href="how-it-works.html#roles">Các vai trò</a>)</p>
+        <p data-lang="en">A model never selects sessions, never writes a file, never commits. It reads digests and decides what is worth keeping. A script validates every entry before any is written, and a person merges. Each part does only the job it is reliable at.<br>→ <em>the division of labour</em> (<a href="how-it-works.html#roles">The roles</a>)</p>
+</section>
+
+<section class="block" id="p-tiers-block">
+        <h2 id="p-tiers"><span data-lang="vi">Hai cuốn sổ: một cho mỗi nhà, một cho cả công ty</span><span data-lang="en">Two notebooks: one per house, one for the whole company</span></h2>
+        <p data-lang="vi"><em>Một bài học hoặc đúng cho một repo, hoặc đúng cho mọi repo. Không bao giờ cả hai.</em></p>
+        <p data-lang="en"><em>A lesson is either true for one repository, or true for any repository. Never both.</em></p>
+        <p data-lang="vi">Phép thử là một câu hỏi: <strong>chuyển sang app khác mà không sửa một chữ, nó còn đúng không?</strong> Nếu có, đó là Organisation Knowledge và nằm ở đây. Nếu không, đó là Repository Knowledge và nằm trong <code>.harness/knowledge/</code> của repo đó. Script từ chối một entry tổ chức có nhắc đường dẫn, dòng hay commit của một repo, nên cuốn sổ tay không thể đầy chi tiết của một dự án.<br>→ <em>tier test</em> (<a href="how-it-works.html#org-pass">Một organisation pass, từng bước</a>)</p>
+        <p data-lang="en">The test is one question: <strong>moved to another app without changing a word, is it still true?</strong> If yes, it is Organisation Knowledge and lives here. If no, it is Repository Knowledge and lives in that repository's <code>.harness/knowledge/</code>. A script refuses an organisation entry that names one repository's path, line or commit, so the handbook cannot fill up with one project's details.<br>→ <em>the tier test</em> (<a href="how-it-works.html#org-pass">An organisation pass, step by step</a>)</p>
+</section>
+
+<section class="block" id="p-checks-block">
+        <h2 id="p-checks"><span data-lang="vi">Quy tắc có script kiểm mới là quy tắc</span><span data-lang="en">A rule a script checks is a rule</span></h2>
+        <p data-lang="vi"><em>Quy tắc chỉ được dặn thì agent có thể lờ đi. Quy tắc có script kiểm thì không thể nộp khi còn vi phạm.</em></p>
+        <p data-lang="en"><em>A rule an agent is only told can be ignored. A rule a script checks cannot be handed in broken.</em></p>
+        <p data-lang="vi">Khi một bài học cứ bị vi phạm dù brief đã mang nó (<code>ignored</code>, hai lần), nó thành ứng viên cho một <strong>check</strong>: một hàm quét các dòng Worker thêm vào và làm bước compile của nó fail. Hiện có bốn: <code>trailing_lambda</code>, <code>kdoc_author</code>, <code>hardcoded_ui_string</code>, <code>string_in_every_locale</code>.<br>→ <em>learned checks</em> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-052-a-worker-is-dispatched-only-with-a-complete-brief-and-its-compile-step-runs-the-learned-checks.md" target="_blank" rel="noopener">ADR-052</a>)</p>
+        <p data-lang="en">When a lesson keeps being broken although the Brief carried it (<code>ignored</code>, twice), it becomes a candidate for a <strong>check</strong>: a function that scans the lines a Worker added and fails its compile step. Four exist today: <code>trailing_lambda</code>, <code>kdoc_author</code>, <code>hardcoded_ui_string</code>, <code>string_in_every_locale</code>.<br>→ <em>learned checks</em> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-052-a-worker-is-dispatched-only-with-a-complete-brief-and-its-compile-step-runs-the-learned-checks.md" target="_blank" rel="noopener">ADR-052</a>)</p>
+</section>
+
+<section class="block" id="p-forget-block">
+        <h2 id="p-forget"><span data-lang="vi">Bị quên vì sai, không bao giờ vì im lặng</span><span data-lang="en">Forgotten for being wrong, never for being quiet</span></h2>
+        <p data-lang="vi"><em>Một quy tắc về tình huống hiếm vẫn đúng khi tình huống đó quay lại.</em></p>
+        <p data-lang="en"><em>A rule about a rare situation is still right when that situation comes back.</em></p>
+        <p data-lang="vi">Mỗi pass đếm mỗi entry được dùng bao nhiêu lần và giúp được bao nhiêu lần. Một entry chỉ bị cho nghỉ khi bằng chứng cho thấy nó sai: trích dẫn của nó đã mất, commit nguồn bị revert, hoặc nó cứ thất bại ở nơi nó áp dụng. Im lặng không bao giờ là bằng chứng.<br>→ <em>độ tin cậy và quên</em> (<a href="confidence.html#confidence">Độ tin cậy và quên</a>)</p>
+        <p data-lang="en">Every pass counts how often each entry was used and how often it helped. An entry is retired only when the evidence says it is wrong: its citation is gone, its source commit was reverted, or it keeps failing where it applies. Silence is never evidence.<br>→ <em>confidence and forgetting</em> (<a href="confidence.html#confidence">Confidence and forgetting</a>)</p>
+</section>
+
+<section class="block" id="words-block">
+        <h2 id="words"><span data-lang="vi">Đổi từ</span><span data-lang="en">Word swaps</span></h2>
+        <div class="tablewrap"><table>
+          <thead><tr><th data-lang="vi">Tôi đã nói</th><th data-lang="en">I said</th><th data-lang="vi">Tài liệu gọi là</th><th data-lang="en">The docs say</th></tr></thead>
+          <tbody>
+            <tr><td data-lang="vi">ca đêm</td><td data-lang="en">the night shift</td><td data-lang="vi">một <strong>Dreaming Pass</strong>: <code>/dream</code> (một repo) hoặc <code>/dream org</code> (tổ chức)</td><td data-lang="en">a <strong>Dreaming Pass</strong>: <code>/dream</code> (one repository) or <code>/dream org</code> (the organisation)</td></tr>
+            <tr><td data-lang="vi">một quy tắc</td><td data-lang="en">a rule</td><td data-lang="vi">một <strong>Knowledge Entry</strong>: một file markdown, header JSON và phần thân ngắn</td><td data-lang="en">a <strong>Knowledge Entry</strong>: one markdown file, JSON header plus short body</td></tr>
+            <tr><td data-lang="vi">điều xảy ra một lần</td><td data-lang="en">what happened once</td><td data-lang="vi">một <strong>Episode</strong></td><td data-lang="en">an <strong>Episode</strong></td></tr>
+            <tr><td data-lang="vi">điều mà nhiều episode cộng lại</td><td data-lang="en">what several episodes add up to</td><td data-lang="vi">một <strong>Lesson</strong>, viết thành mệnh lệnh</td><td data-lang="en">a <strong>Lesson</strong>, written as an instruction</td></tr>
+            <tr><td data-lang="vi">cách làm tốt một việc lặp lại</td><td data-lang="en">how a recurring job is done well</td><td data-lang="vi">một <strong>Solution</strong>, các bước đánh số, chỉ học từ commit đã merge</td><td data-lang="en">a <strong>Solution</strong>, numbered steps, learned only from merged commits</td></tr>
+            <tr><td data-lang="vi">cuốn sổ của một nhà</td><td data-lang="en">the notebook of one house</td><td data-lang="vi"><strong>Repository Knowledge</strong>, trong <code>.harness/knowledge/</code> của repo đó</td><td data-lang="en"><strong>Repository Knowledge</strong>, in that repository's <code>.harness/knowledge/</code></td></tr>
+            <tr><td data-lang="vi">sổ tay công ty</td><td data-lang="en">the company handbook</td><td data-lang="vi"><strong>Organisation Knowledge</strong>, trong <code>entries/</code> ở đây</td><td data-lang="en"><strong>Organisation Knowledge</strong>, in <code>entries/</code> here</td></tr>
+            <tr><td data-lang="vi">lời dặn của bạn cho ca đêm</td><td data-lang="en">your instructions to the night shift</td><td data-lang="vi"><strong>Steering File</strong>, <code>DREAMING.md</code></td><td data-lang="en">the <strong>Steering File</strong>, <code>DREAMING.md</code></td></tr>
+            <tr><td data-lang="vi">chỗ pass trước dừng đọc</td><td data-lang="en">where the last pass stopped reading</td><td data-lang="vi"><strong>Watermark</strong></td><td data-lang="en">the <strong>Watermark</strong></td></tr>
+            <tr><td data-lang="vi">quy tắc chỉ áp dụng cho vài loại app</td><td data-lang="en">a rule that only applies to some kinds of app</td><td data-lang="vi">một entry có <strong>Scope</strong></td><td data-lang="en">an entry with a <strong>Scope</strong></td></tr>
+          </tbody>
+        </table></div>
+        <p data-lang="vi">Định dạng đầy đủ: <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/schema/knowledge-entry.md" target="_blank" rel="noopener"><code>schema/knowledge-entry.md</code></a>. Thiết kế và mọi quyết định phía sau: <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md" target="_blank" rel="noopener">ADR-050</a> của Foreman và <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/proposals/2026-11-11-dreaming-plan.md" target="_blank" rel="noopener">kế hoạch Dreaming</a>.</p>
+        <p data-lang="en">Full format: <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/schema/knowledge-entry.md" target="_blank" rel="noopener"><code>schema/knowledge-entry.md</code></a>. The design and every decision behind it: Foreman's <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md" target="_blank" rel="noopener">ADR-050</a> and <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/proposals/2026-11-11-dreaming-plan.md" target="_blank" rel="noopener">the Dreaming plan</a>.</p>
+</section>
+</article>
+<script src="assets/site.js"></script>
+</body>
+</html>

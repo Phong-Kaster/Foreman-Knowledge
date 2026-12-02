@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run Dreaming — Foreman-Knowledge</title>
+<meta name="description" content="Run Dreaming — Foreman-Knowledge, the knowledge layer of Foreman.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+</head>
+<body>
+<article class="doc" id="doc">
+<h1><span data-lang="vi">Chạy Dreaming</span><span data-lang="en">Run Dreaming</span></h1>
+<p class="lede" data-lang="vi">Học từ một repo, chia sẻ điều chung cho cả tổ chức, và review những gì Dreaming đề xuất.</p>
+<p class="lede" data-lang="en">Learn from one repository, share what is generic with the organisation, and review what Dreaming proposes.</p>
+
+<section class="block" id="dream-block">
+        <h2 id="dream"><span data-lang="vi">Học từ một repo: <code>/dream</code></span><span data-lang="en">Learn from one repository: <code>/dream</code></span></h2>
+        <p data-lang="vi">Mở Claude Code trong một repo dùng Foreman và gõ:</p>
+        <p data-lang="en">Open Claude Code in a repository that uses Foreman and type:</p>
+        <pre><code>/dream</code></pre>
+        <ul data-lang="vi">
+          <li><strong>Nó đọc gì:</strong> các session Claude Code của repo đó (kể cả worktree) kể từ pass trước. Pass đầu tiên bắt đầu sau report cuối mà một pass đã commit, nếu không thì lùi 7 ngày. Tối đa 20 session mỗi pass, cũ nhất trước.</li>
+          <li><strong>Nó tạo ra gì:</strong> một pull request trên branch <code>dream/&lt;date&gt;</code>, chỉ thay đổi <code>.harness/knowledge/</code>. Mô tả được viết cho người review không theo dõi lần chạy: mỗi thay đổi kèm điều đã xảy ra và lý do đề xuất.</li>
+          <li><strong>Chạy từ đâu:</strong> từ bất kỳ branch nào, kể cả khi còn thay đổi chưa commit. Pass làm việc trong worktree riêng và không bao giờ đụng vào checkout hay branch mặc định của bạn.</li>
+          <li><strong>Pass thứ hai trước khi bạn merge</strong> sẽ cộng vào cùng pull request thay vì mở cái mới.</li>
+          <li><strong>Foreman tự chạy nó cho bạn</strong> ở cuối mọi lần chạy kết thúc bằng <code>DONE</code> hoặc <code>DONE_PARTIAL</code> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-054-a-run-ends-by-proposing-what-it-taught-as-a-pull-request-of-its-own.md" target="_blank" rel="noopener">ADR-054</a>); <code>-NoDream</code> tắt việc này.</li>
+          <li><strong>Ngôn ngữ:</strong> pull request được viết theo <code>language</code> trong <code>~/.foreman/config.json</code> (mặc định <code>en</code>, hoặc <code>vi</code>). Bản thân các entry luôn bằng tiếng Anh, vì mọi brief của Worker đều vậy.</li>
+        </ul>
+        <ul data-lang="en">
+          <li><strong>What it reads:</strong> that repository's Claude Code sessions (worktrees included) since the last pass. The first pass starts after the last report a pass committed, or else 7 days back. At most 20 sessions per pass, oldest first.</li>
+          <li><strong>What it produces:</strong> a pull request on a <code>dream/&lt;date&gt;</code> branch that changes only <code>.harness/knowledge/</code>. Its description is written for a reviewer who did not follow the run: every change comes with what happened and why it is proposed.</li>
+          <li><strong>Where it can start:</strong> from any branch, even with uncommitted changes. A pass works in a worktree of its own and never touches your checkout or your default branch.</li>
+          <li><strong>A second pass before you merge</strong> adds to the same pull request instead of opening another.</li>
+          <li><strong>Foreman runs it for you</strong> at the end of every run that ends <code>DONE</code> or <code>DONE_PARTIAL</code> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-054-a-run-ends-by-proposing-what-it-taught-as-a-pull-request-of-its-own.md" target="_blank" rel="noopener">ADR-054</a>); <code>-NoDream</code> turns that off.</li>
+          <li><strong>Language:</strong> the pull request is written in <code>language</code> from <code>~/.foreman/config.json</code> (<code>en</code> by default, or <code>vi</code>). The entries themselves are always English, because every Worker brief is.</li>
+        </ul>
+</section>
+
+<section class="block" id="dream-org-block">
+        <h2 id="dream-org"><span data-lang="vi">Chia sẻ cái chung: <code>/dream org</code></span><span data-lang="en">Share what is generic: <code>/dream org</code></span></h2>
+        <p data-lang="vi">Từ bất kỳ đâu, gõ:</p>
+        <p data-lang="en">From anywhere, type:</p>
+        <pre><code>/dream org</code></pre>
+        <p data-lang="vi">Nó không đọc transcript nào. Thay vào đó, nó đọc những gì các repository pass đã tạo ra: các ứng viên "For the organisation" trong mọi report nó chưa đọc, và mọi entry đã accept của từng repo (đôi khi một quy tắc chung nằm ẩn trong một entry cục bộ). Nó đề xuất entry mới, chỉnh sửa và nghỉ hưu cho <code>entries/</code> ở đây, gói trong một pull request trên branch <code>dream/org-&lt;date&gt;</code>.</p>
+        <p data-lang="en">It reads no transcripts. Instead, it reads what the repository passes already produced: the "For the organisation" candidates of every report it has not read yet, and every repository's accepted entries (a general rule sometimes hides inside a local one). It proposes new entries, edits and retirements for <code>entries/</code> here, as one pull request on a <code>dream/org-&lt;date&gt;</code> branch.</p>
+        <p data-lang="vi">Thêm <code>--repo &lt;path&gt;</code> cho một repo có report nhưng chưa từng chạy <code>/dream</code> từ máy này.</p>
+        <p data-lang="en">Add <code>--repo &lt;path&gt;</code> for a repository that has reports but never ran <code>/dream</code> from this machine.</p>
+</section>
+
+<section class="block" id="reviewing-block">
+        <h2 id="reviewing"><span data-lang="vi">Review và merge</span><span data-lang="en">Reviewing and merging</span></h2>
+        <p data-lang="vi">Mọi pass kết thúc bằng một pull request, và <strong>merge nó là cách duy nhất để Knowledge đến được agent.</strong></p>
+        <p data-lang="en">Every pass ends with a pull request, and <strong>merging it is the only way Knowledge reaches an agent.</strong></p>
+        <div class="stepline"><span class="num">1</span><div class="body"><p data-lang="vi">Mở link mà pass in ra.</p><p data-lang="en">Open the link the pass prints.</p></div></div>
+        <div class="stepline"><span class="num">2</span><div class="body"><p data-lang="vi">Đọc từng thay đổi: nó nói gì, vì sao được đề xuất, khi nào Worker sẽ được nhắc. Chỉnh sửa một entry do người viết sẽ hiện đầu tiên, kèm phần khác biệt.</p><p data-lang="en">Read each change: what it says, why it is proposed, when a Worker will be reminded of it. An edit of an entry a person wrote is shown first, with its difference.</p></div></div>
+        <div class="stepline"><span class="num">3</span><div class="body"><p data-lang="vi">Merge để chấp nhận tất cả. Muốn giữ một phần, sửa hoặc xoá file trên branch trước rồi merge. Close pull request để từ chối tất cả.</p><p data-lang="en">Merge to accept it all. To keep some of it, edit or delete files on the branch first, then merge. Close the pull request to reject it all.</p></div></div>
+        <p data-lang="vi">Với một repository pass sau một lần chạy Foreman: merge pull request của lần chạy trước, rồi mới merge cái của Dreaming. Lần chạy sau được brief bằng những gì bạn đã merge.</p>
+        <p data-lang="en">For a repository pass after a Foreman run: merge the run's own pull request first, then the Dreaming one. The next run is briefed with what you merged.</p>
+        <p data-lang="vi">Close không làm mất gì: các session một pass đã đọc sẽ không bị đề xuất lại, và điều gì lặp lại sẽ được một pass sau tìm thấy lần nữa.</p>
+        <p data-lang="en">Nothing is lost by closing: the sessions a pass read are not proposed again, and anything that recurs will be found again by a later pass.</p>
+</section>
+
+<section class="block" id="steering-block">
+        <h2 id="steering"><span data-lang="vi">Định hướng Dreaming</span><span data-lang="en">Steering Dreaming</span></h2>
+        <p data-lang="vi"><a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/DREAMING.md" target="_blank" rel="noopener"><code>DREAMING.md</code></a> là Steering File. Mọi vai trong một pass đọc nó đầu tiên, và nó có thẩm quyền cao hơn mọi prompt. Nó nói:</p>
+        <p data-lang="en"><a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/DREAMING.md" target="_blank" rel="noopener"><code>DREAMING.md</code></a> is the Steering File. Every role in a pass reads it first, and it outranks every prompt. It says:</p>
+        <ul data-lang="vi">
+          <li><strong>Quan tâm:</strong> vi phạm code style, build và test fail, mọi thứ một người phải sửa tay, việc cần hơn một lần làm.</li>
+          <li><strong>Bỏ qua:</strong> nhiễu môi trường như search timeout, và cơ chế riêng của Foreman (guard từ chối, bị từ chối quyền). Phát hiện về Foreman được gửi cho Foreman dưới dạng gợi ý, không đưa vào Knowledge.</li>
+          <li><strong>Cách viết:</strong> hình dạng của một Lesson, một Solution và một Episode.</li>
+        </ul>
+        <ul data-lang="en">
+          <li><strong>Care about:</strong> code-style violations, build and test failures, anything a person corrected by hand, work that needed more than one attempt.</li>
+          <li><strong>Ignore:</strong> environment noise such as search timeouts, and Foreman's own mechanics (guard refusals, permission denials). Findings about Foreman go to Foreman as suggestions, not into Knowledge.</li>
+          <li><strong>How to write:</strong> the shape of a Lesson, a Solution and an Episode.</li>
+        </ul>
+        <p data-lang="vi">Chỉ chủ repo sửa nó. Sửa nó để đổi điều Dreaming chú ý.</p>
+        <p data-lang="en">Only the owner edits it. Change it to change what Dreaming pays attention to.</p>
+</section>
+
+<section class="block" id="will-not-block">
+        <h2 id="will-not"><span data-lang="vi">Những gì nó không làm</span><span data-lang="en">What it will not do</span></h2>
+        <div class="tablewrap"><table>
+          <thead><tr><th data-lang="vi">Bạn có thể nghĩ</th><th data-lang="en">You might expect</th><th data-lang="vi">Điều thực sự xảy ra</th><th data-lang="en">What actually happens</th></tr></thead>
+          <tbody>
+            <tr><td data-lang="vi">Bài học vào brief của agent ngay khi pass xong</td><td data-lang="en">Lessons appear in agents' Briefs as soon as a pass ends</td><td data-lang="vi">Không gì thay đổi cho đến khi bạn merge pull request.</td><td data-lang="en">Nothing changes until you merge the pull request.</td></tr>
+            <tr><td data-lang="vi">Một pass sửa branch của bạn</td><td data-lang="en">A pass edits your branch</td><td data-lang="vi">Nó làm việc trong worktree riêng và chỉ đổi <code>.harness/knowledge/</code> (hoặc <code>entries/</code> ở đây), trên branch <code>dream/…</code> của riêng nó.</td><td data-lang="en">It works in its own worktree and changes only <code>.harness/knowledge/</code> (or <code>entries/</code> here), on its own <code>dream/…</code> branch.</td></tr>
+            <tr><td data-lang="vi">Một quy tắc cả tháng không ai kích hoạt sẽ biến mất</td><td data-lang="en">A rule nobody triggered for a month disappears</td><td data-lang="vi">Entry không bao giờ bị cho nghỉ vì không được dùng, chỉ vì sai (<a href="confidence.html#confidence">Độ tin cậy và quên</a>).</td><td data-lang="en">Entries are never retired for being unused, only for being wrong (<a href="confidence.html#confidence">Confidence and forgetting</a>).</td></tr>
+            <tr><td data-lang="vi">Quy tắc riêng của một dự án thành quy tắc tổ chức</td><td data-lang="en">A project-specific rule becomes an organisation rule</td><td data-lang="vi">Chỉ điều qua được tier test, được viết lại không chứa đường dẫn, file, commit hay tên tính năng của repo nào.</td><td data-lang="en">Only what passes the tier test, rewritten with no repository's path, file, commit or feature name.</td></tr>
+            <tr><td data-lang="vi">Dreaming tự chạy sau khi bạn merge một Loop Branch</td><td data-lang="en">Dreaming starts by itself after you merge a Loop Branch</td><td data-lang="vi">Chưa xây. Hiện nó chạy ở cuối một lần chạy Foreman, hoặc khi bạn gõ <code>/dream</code>.</td><td data-lang="en">Not built yet. Today it runs at the end of a Foreman run, or when you type <code>/dream</code>.</td></tr>
+          </tbody>
+        </table></div>
+</section>
+</article>
+<script src="assets/site.js"></script>
+</body>
+</html>

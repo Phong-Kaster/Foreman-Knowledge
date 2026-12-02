@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add a rule by hand — Foreman-Knowledge</title>
+<meta name="description" content="Add a rule by hand — Foreman-Knowledge, the knowledge layer of Foreman.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+</head>
+<body>
+<article class="doc" id="doc">
+<h1><span data-lang="vi">Tự thêm một quy tắc</span><span data-lang="en">Add a rule by hand</span></h1>
+
+        
+        <p data-lang="vi">Dreaming học từ những gì đã xảy ra. Khi bạn đã <strong>biết</strong> một quy tắc muốn áp dụng ở mọi dự án, ví dụ một sở thích code style, hãy tự viết nó. Text thường là không đủ: nó phải trở thành một <a href="index.html#what-is-an-entry">Knowledge Entry</a>, nếu không Foreman sẽ không bao giờ đọc nó.</p>
+        <p data-lang="en">Dreaming learns from what already happened. When you already <strong>know</strong> a rule you want in every project, such as a code-style preference, write it yourself. Plain text is not enough: it has to become a <a href="index.html#what-is-an-entry">Knowledge Entry</a>, or Foreman never reads it.</p>
+
+        <h2 id="the-easy-way-ask-claude"><span data-lang="vi">Cách dễ: nhờ Claude</span><span data-lang="en">The easy way: ask Claude</span></h2>
+        <p data-lang="vi">Trong Claude Code, mở ở repo này, nói quy tắc bằng lời của bạn, ví dụ:</p>
+        <p data-lang="en">In Claude Code, opened in this repository, say the rule in your own words, for example:</p>
+        <pre><code>Add a rule to Foreman-Knowledge: every lambda must be passed by name inside the parentheses,
+like content = { … }; never someComposable { … }.</code></pre>
+        <p data-lang="vi">Claude kiểm tra xem đã có entry nào nói điều đó chưa (nếu có, nó đề xuất sửa thay vì tạo bản trùng), viết entry với <code>"author": "human"</code>, kiểm tra hợp lệ, và mở pull request. Bạn merge.</p>
+        <p data-lang="en">Claude checks whether an entry already says it (then it proposes an edit instead of a duplicate), writes the entry with <code>"author": "human"</code>, validates it, and opens a pull request. You merge.</p>
+
+        <h2 id="by-hand-in-five-steps"><span data-lang="vi">Tự làm bằng tay, năm bước</span><span data-lang="en">By hand, in five steps</span></h2>
+        <div class="stepline"><span class="num">1</span><div class="body">
+          <p data-lang="vi">Bắt đầu từ <code>main</code> mới nhất, trên một branch mới:</p>
+          <p data-lang="en">Start from an up-to-date <code>main</code> on a new branch:</p>
+          <div class="codewrap"><pre><code id="code-rule-branch">git checkout main &amp;&amp; git pull --ff-only &amp;&amp; git checkout -b rule/&lt;id&gt;</code></pre><button class="copybtn" data-copy-target="code-rule-branch" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div></div></div>
+        <div class="stepline"><span class="num">2</span><div class="body">
+          <p data-lang="vi">Chọn một <strong>area</strong> (một thư mục có sẵn trong <code>entries/</code> nếu phù hợp: <code>code-style</code>, <code>ui</code>, <code>architecture</code>, <code>testing</code>…) và một <strong>id</strong> (kebab-case, duy nhất, không bao giờ dùng lại). Tìm trước: nếu đã có entry nói về quy tắc này, sửa entry đó thay vì tạo mới.</p>
+          <p data-lang="en">Pick an <strong>area</strong> (an existing folder under <code>entries/</code> when one fits: <code>code-style</code>, <code>ui</code>, <code>architecture</code>, <code>testing</code>…) and an <strong>id</strong> (kebab-case, unique, never reused). Look first: if an entry already covers the rule, edit that one instead.</p></div></div>
+        <div class="stepline"><span class="num">3</span><div class="body">
+          <p data-lang="vi">Tạo <code>entries/&lt;area&gt;/&lt;id&gt;.md</code> từ mẫu này:</p>
+          <p data-lang="en">Create <code>entries/&lt;area&gt;/&lt;id&gt;.md</code> from this template:</p>
+          <div class="codewrap"><pre><code id="code-rule-template">---
+{
+  "id": "&lt;id, same as the file name&gt;",
+  "kind": "lesson",
+  "tier": "organisation",
+  "status": "accepted",
+  "summary": "&lt;one line, at most 200 characters: the rule itself&gt;",
+  "when": {
+    "paths":  ["**/*.kt"],
+    "tasks":  ["write or edit Kotlin code"],
+    "errors": []
+  },
+  "author": "human"
+}
+---
+**Never** &lt;X&gt;, because &lt;Y&gt;; instead &lt;Z&gt;.
+
+- `&lt;a short example of the right way&gt;`</code></pre><button class="copybtn" data-copy-target="code-rule-template" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+          <ul data-lang="vi">
+            <li><code>when</code> quyết định <strong>khi nào Worker được nhắc</strong>. Điền ít nhất một danh sách: một glob file (glob của tổ chức bắt đầu bằng <code>**</code> hoặc <code>*</code>), một loại task, hoặc một đoạn text lỗi chính xác.</li>
+            <li>Không nhắc path, file, commit hay tính năng của repo nào: entry tổ chức phải đúng ở mọi app. Validator từ chối entry nhắc đến source path của một repo.</li>
+            <li>Nếu quy tắc chỉ có nghĩa ở app có một bộ phận nào đó (ads, Media3…), thêm <code>scope</code> (<a href="entry-format.html#scopes">Scope: quy tắc chỉ đúng ở một số app</a>).</li>
+          </ul>
+          <ul data-lang="en">
+            <li><code>when</code> decides <strong>when a Worker is reminded</strong>. Fill at least one list: a file glob (organisation globs start with <code>**</code> or <code>*</code>), a kind of task, or an exact error text.</li>
+            <li>Name no repository's path, file, commit or feature: an organisation entry must stay true in any app. The validator refuses one that names a repository's source path.</li>
+            <li>If the rule only makes sense in apps that have a certain part (ads, Media3…), add a <code>scope</code> (<a href="entry-format.html#scopes">Scopes: rules that hold only in some apps</a>).</li>
+          </ul></div></div>
+        <div class="stepline"><span class="num">4</span><div class="body">
+          <p data-lang="vi">Kiểm tra. Exit 0 và <code>N/N entries valid</code> nghĩa là schema chấp nhận nó:</p>
+          <p data-lang="en">Validate. Exit 0 and <code>N/N entries valid</code> means it is accepted by the schema:</p>
+          <div class="codewrap"><pre><code id="code-rule-validate">python -I skills/dream/scripts/entry.py validate entries</code></pre><button class="copybtn" data-copy-target="code-rule-validate" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div></div></div>
+        <div class="stepline"><span class="num">5</span><div class="body">
+          <p data-lang="vi">Commit, push, mở pull request và merge.</p>
+          <p data-lang="en">Commit, push, open a pull request and merge it.</p></div></div>
+
+        <div class="callout">
+          <p data-lang="vi"><strong>Khi nào có hiệu lực:</strong> ở lần khởi động Foreman kế tiếp, lúc nó ghim <code>main</code> mới nhất của repo này. Từ đó, mọi Worker có task đụng vào file khớp sẽ nhận dòng tóm tắt của quy tắc trong brief.</p>
+          <p data-lang="en"><strong>When it takes effect:</strong> at the next Foreman launch, which pins the latest <code>main</code> of this repository. From then on, every Worker whose task touches matching files gets the rule's summary in its brief.</p>
+        </div>
+        <p data-lang="vi"><strong>Muốn ép buộc chứ không chỉ nhắc?</strong> Lời nhắc có thể bị lờ đi. Để làm build fail, quy tắc cần một <code>"check"</code>: một hàm nhỏ trong <code>skills/dream/scripts/checks.py</code> tìm vi phạm trong các dòng Worker thêm vào (bốn check hiện có là ví dụ). Đó là code, nên đi kèm test, trong một pull request riêng.</p>
+        <p data-lang="en"><strong>Want it enforced, not just reminded?</strong> A reminder can be ignored. To fail the compile step instead, the rule needs a <code>"check"</code>: a small function in <code>skills/dream/scripts/checks.py</code> that finds the violation in the lines a Worker adds (the four existing ones are examples). That is code, so it comes with tests, in its own pull request.</p>
+</article>
+<script src="assets/site.js"></script>
+</body>
+</html>
