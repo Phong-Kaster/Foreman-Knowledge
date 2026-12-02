@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Foreman-Knowledge — Organisation Knowledge and Dreaming</title>
-<meta name="description" content="What every Foreman run learns, kept in one place, and the process that keeps it true.">
+<meta name="description" content="Every Foreman run learns something. Foreman-Knowledge keeps it, checks it, and hands it to the next run.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
 <style>
   /* Foreman's documentation style (.claude/field-reports.md): dark only, one monospace face
@@ -186,24 +186,146 @@
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
-  /* ---------- Foreman-Knowledge additions: the cycle diagram ---------- */
-  .flow{display:grid;gap:10px;margin:22px 0}
-  .flow-row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:stretch}
-  .flow-tag{font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;line-height:1.4}
-  .flow-tag.script{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
-  .flow-tag.model{color:var(--violet);background:var(--violet-bg);border-color:var(--violet-line)}
-  .flow-tag.human{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
-  .flow-tag.source{color:var(--accent);background:var(--accent-bg);border-color:var(--accent-line)}
-  .flow-box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:14px}
-  .flow-box b{display:block;margin-bottom:2px}
-  .flow-arrow{color:var(--muted);font-size:13px;padding-left:148px;line-height:1}
+  /* ---------- diagrams: drawn in HTML, not images, so they reflow on a phone and carry both
+     languages. Colour says who acts: amber you, grey a script, blue the orchestrating AI,
+     green a Worker, violet a checker. Every figure ends with a takeaway and numbered notes
+     that match the numbered markers on the drawing. ---------- */
+  :root{--bad:#FF948A;--bad-bg:rgba(255,148,138,.10);--bad-line:rgba(255,148,138,.38)}
+  figure.dia{container:dia/inline-size;margin:26px 0 30px;padding:18px 20px 20px;background:var(--bg-deep);border:1px solid var(--line);border-radius:10px}
+  figure.dia figcaption{font-size:14px;font-weight:700;color:var(--strong);line-height:1.5;margin:0 0 10px}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted);margin:0 0 16px;line-height:1.6}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+  .legend i.you{background:var(--warn)} .legend i.ai{background:var(--accent)} .legend i.wk{background:var(--ok)} .legend i.chk{background:var(--violet)} .legend i.code{background:var(--muted)}
+  .legend i.k-ar{position:relative;width:24px;height:10px;border-radius:0;vertical-align:0}
+  .legend i.k-ar::before{content:"";position:absolute;left:0;right:6px;top:4px;height:2px;background:var(--muted)}
+  .legend i.k-ar::after{content:"";position:absolute;right:0;top:0;border-left:7px solid var(--muted);border-top:5px solid transparent;border-bottom:5px solid transparent}
+  .legend i.k-back{width:24px;height:8px;border-radius:0 0 5px 5px;border:2px dashed var(--accent-line);border-top:0;vertical-align:1px}
+  .legend i.k-back.bad{border-color:var(--bad-line)}
+  .flow{display:flex;align-items:stretch}
+  .nd{flex:1 1 0;min-width:0;background:var(--panel);border:1px solid var(--line-hover);border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.55;color:var(--text)}
+  .nd b{display:block;color:var(--strong);font-size:13px;line-height:1.45;margin:0 0 3px}
+  .nd .s{display:block;color:var(--muted)}
+  .nd code,.out code,.shelf code,.dia-notes code{font-size:11.5px;padding:0 .3em}
+  .ttl{display:flex;align-items:flex-start;gap:7px}
+  .ttl b{flex:1;min-width:0}
+  /* numbered marker: on the drawing and in the notes, so each note points at one box */
+  .cn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:var(--strong);color:var(--bg-deep);font-size:11px;font-weight:700;line-height:1}
+  .cn.dot{width:7px;height:7px;margin:8px 6px 0;background:var(--muted)}
+  .nd.you,.mini.you{background:var(--warn-bg);border-color:var(--warn-line)}
+  .nd.ai,.mini.ai{background:var(--accent-bg);border-color:var(--accent-line)}
+  .nd.wk,.mini.wk{background:var(--ok-bg);border-color:var(--ok-line)}
+  .nd.chk,.mini.chk{background:var(--violet-bg);border-color:var(--violet-line)}
+  .nd.code,.mini.code{background:var(--raised);border-color:var(--line-hover)}
+  .nd.ok{background:var(--ok-bg);border-color:var(--ok-line)} .nd.ok b{color:var(--ok)}
+  .nd.you b{color:var(--warn)}
+  .nd.page{background:var(--panel);border-style:dashed}
+  /* arrows: a line and a head, both CSS; they turn downward when the flow stacks */
+  .ar{flex:0 0 24px;position:relative;align-self:center;height:20px}
+  .ar::before{content:"";position:absolute;left:3px;right:7px;top:50%;height:2px;margin-top:-1px;background:var(--muted)}
+  .ar::after{content:"";position:absolute;right:1px;top:50%;margin-top:-5px;border-left:7px solid var(--muted);border-top:5px solid transparent;border-bottom:5px solid transparent}
+  .ar.down{display:block;width:20px;height:24px;margin:6px auto}
+  .ar.down::before{left:50%;right:auto;width:2px;height:auto;top:2px;bottom:7px;margin:0 0 0 -1px}
+  .ar.down::after{left:50%;right:auto;top:auto;bottom:1px;margin:0 0 0 -5px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--muted);border-bottom:0}
+  /* a dashed return path under the flow */
+  .back{position:relative;height:22px;margin-top:6px;border:2px dashed var(--accent-line);border-top:0;border-radius:0 0 10px 10px}
+  .back::before{content:"";position:absolute;left:-8px;top:-9px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:9px solid var(--accent-line)}
+  .back .bl{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);width:max-content;max-width:92%;text-align:center;background:var(--bg-deep);padding:0 8px;font-size:12px;line-height:1.5;color:var(--accent)}
+  .back.bad{border-color:var(--bad-line)} .back.bad::before{border-bottom-color:var(--bad-line)} .back.bad .bl{color:var(--bad)}
+  figure.dia .back{margin-bottom:12px}
+  .pair{display:flex;flex-direction:column;align-items:stretch;margin:8px 0 2px}
+  .pair .ar.down{height:16px;margin:2px auto}
+  .mini{display:block;background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px;line-height:1.45;color:var(--text)}
+  .pair .mini{text-align:center;white-space:nowrap}
+  .minis{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .fan-h{display:block;font-size:12px;color:var(--muted);margin-bottom:-2px}
+  .fan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .fan .mini{text-align:center;padding:4px 8px}
+  .tabs-mini{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+  .tabs-mini .mini{font-size:11.5px;padding:2px 8px}
+  /* a vertical track of numbered steps */
+  ol.track{list-style:none;margin:0;padding:0}
+  ol.track>li{position:relative;padding:0 0 10px 44px;max-width:none}
+  ol.track>li:not(:last-child)::after{content:"";position:absolute;left:14px;top:32px;bottom:2px;width:2px;background:var(--line-hover)}
+  ol.track .tn{position:absolute;left:0;top:4px;width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;background:var(--raised);border:1px solid var(--line-hover);color:var(--strong)}
+  ol.track li.you .tn{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
+  .nd .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .pill{flex:none;font-size:11px;font-weight:700;line-height:1.4;padding:2px 9px;border-radius:999px;border:1px solid var(--line-hover);color:var(--text);white-space:nowrap}
+  .pill.you{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg)}
+  .pill.ai{color:var(--accent);border-color:var(--accent-line);background:var(--accent-bg)}
+  .pill.chk{color:var(--violet);border-color:var(--violet-line);background:var(--violet-bg)}
+  /* one hub and the outcomes it can lead to */
+  .hub{max-width:340px;margin:0 auto;display:flex}
+  .outs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .out{border:1px solid var(--line-hover);background:var(--panel);border-radius:8px;padding:9px 12px;font-size:12.5px;line-height:1.5}
+  .out code{display:inline-block;margin-bottom:4px;font-weight:700}
+  .out .s{display:block;color:var(--text)}
+  .out.ai{border-color:var(--accent-line)} .out.ai code{color:var(--accent)}
+  .out.ok{border-color:var(--ok-line);background:var(--ok-bg)} .out.ok code{color:var(--ok)}
+  .out.warn{border-color:var(--warn-line);background:var(--warn-bg)} .out.warn code{color:var(--warn)}
+  .out.bad{border-color:var(--bad-line);background:var(--bad-bg)} .out.bad code{color:var(--bad)}
+  .out.mute code{color:var(--muted)}
+  /* what a mind is given, and what it is never given */
+  ul.gets{list-style:none;margin:6px 0 0;padding:0}
+  ul.gets li{position:relative;padding-left:14px;margin:0 0 4px;color:var(--text);max-width:none}
+  ul.gets li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--ok)}
+  ul.gets li.no{color:var(--bad)} ul.gets li.no::before{background:var(--bad)}
+  /* two swim lanes, Runtime and Iteration */
+  .lanes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 26px}
+  .lanes .c1{grid-column:1} .lanes .c2{grid-column:2}
+  .lane-h{font-size:12px;font-weight:700;color:var(--muted);line-height:1.5;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  .xfer{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--accent);line-height:1.4}
+  .xfer .ln{flex:1;height:2px;background:var(--muted)}
+  .xfer .tx{flex:none;max-width:70%;text-align:center}
+  .xfer .hd{flex:none;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent}
+  .xfer.r .hd{border-left:8px solid var(--muted);margin-left:-8px}
+  .xfer.l .hd{border-right:8px solid var(--muted);margin-right:-8px}
+  /* labelled shelves */
+  .shelves{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+  .shelf{border:1px solid var(--line-hover);background:var(--panel);border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.55}
+  .shelf b{display:block;color:var(--strong);font-size:13px;margin-bottom:2px}
+  .shelf>.s{display:block;color:var(--muted);margin-bottom:8px}
+  .shelf.you b{color:var(--warn)} .shelf.you{border-color:var(--warn-line)}
+  .shelf.ai b{color:var(--accent)} .shelf.ai{border-color:var(--accent-line)}
+  .shelf.ok b{color:var(--ok)} .shelf.ok{border-color:var(--ok-line)}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .q{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-top:1px solid var(--line-soft)}
+  .shelf>b+.q{border-top:0;margin-top:4px}
+  /* the reading guide under every drawing */
+  .dia-read{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+  .dia-key{margin:0 0 12px;font-size:14px;line-height:1.7;color:var(--strong)}
+  .dia-key b{color:var(--accent)}
+  .dia-h{margin:0 0 8px;font-size:12px;font-weight:700;color:var(--muted)}
+  ol.dia-notes{list-style:none;margin:0;padding:0}
+  ol.dia-notes>li{display:flex;gap:10px;align-items:flex-start;margin:0 0 9px;max-width:none}
+  ol.dia-notes>li:last-child{margin-bottom:0}
+  ol.dia-notes .cn{margin-top:3px}
+  ol.dia-notes p{margin:0;font-size:13.5px;line-height:1.7;color:var(--text);max-width:76ch}
+  /* narrow figure: every flow stacks and its arrows point down */
+  @container dia (max-width:700px){
+    .flow{flex-direction:column}
+    .flow>.ar{flex:0 0 22px;width:20px;align-self:center}
+    .flow>.ar::before{left:50%;right:auto;width:2px;height:auto;top:2px;bottom:7px;margin:0 0 0 -1px}
+    .flow>.ar::after{left:50%;right:auto;top:auto;bottom:1px;margin:0 0 0 -5px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--muted);border-bottom:0}
+    .back{margin-left:6%!important;margin-right:6%!important}
+    .outs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @container dia (max-width:520px){
+    .lanes{grid-template-columns:minmax(0,1fr)}
+    .lanes .c1,.lanes .c2{grid-column:1}
+    .lane-h{display:none}
+    .xfer .tx{max-width:80%}
+    .outs{grid-template-columns:minmax(0,1fr)}
+  }
   .codewrap pre{padding-right:48px}
-  .legend{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 0;font-size:12.5px}
-  .legend .flow-tag{display:inline-flex;padding:3px 10px}
-  @media (max-width:640px){.flow-row{grid-template-columns:1fr}.flow-arrow{padding-left:14px}}
+  .minis .mini{text-align:center}
+  .stepline .body{flex:1;min-width:0}
+  td:first-child code{overflow-wrap:normal;white-space:nowrap}
+  ol.track .nd{margin-bottom:0}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+
 
 <div class="topbar">
   <div class="topbar-inner">
@@ -235,13 +357,13 @@
         </ul>
       </div>
       <div class="navgroup sub">
-        <p class="navgroup-title" data-lang="vi">1. Dreaming là gì?</p>
-        <p class="navgroup-title" data-lang="en">1. What is Dreaming?</p>
+        <p class="navgroup-title" data-lang="vi">1. Nó là gì?</p>
+        <p class="navgroup-title" data-lang="en">1. What is it?</p>
         <ul>
-          <li><a href="#short-version" data-lang="vi">Phiên bản ngắn</a><a href="#short-version" data-lang="en">The short version</a></li>
-          <li><a href="#what-is-an-entry" data-lang="vi">Knowledge Entry là gì?</a><a href="#what-is-an-entry" data-lang="en">What is a Knowledge Entry?</a></li>
+          <li><a href="#eli5" data-lang="vi">Giải thích cho trẻ lên năm</a><a href="#eli5" data-lang="en">Explain it like I'm five</a></li>
+          <li><a href="#grown-up" data-lang="vi">Phiên bản kỹ thuật</a><a href="#grown-up" data-lang="en">The grown-up version</a></li>
+          <li><a href="#what-is-an-entry" data-lang="vi">Một Knowledge Entry trông thế nào</a><a href="#what-is-an-entry" data-lang="en">What an entry looks like</a></li>
           <li><a href="#why-it-exists" data-lang="vi">Vì sao cần nó</a><a href="#why-it-exists" data-lang="en">Why it exists</a></li>
-          <li><a href="#words" data-lang="vi">Các thuật ngữ</a><a href="#words" data-lang="en">The words this page uses</a></li>
         </ul>
       </div>
       <div class="navgroup sub">
@@ -250,35 +372,51 @@
         <ul>
           <li><a href="#before-you-start" data-lang="vi">Trước khi bắt đầu</a><a href="#before-you-start" data-lang="en">Before you start</a></li>
           <li><a href="#install" data-lang="vi">Cài skill một lần</a><a href="#install" data-lang="en">Install the skill once</a></li>
+          <li><a href="#connect" data-lang="vi">Kết nối với Foreman</a><a href="#connect" data-lang="en">Connect it to Foreman</a></li>
           <li><a href="#dream" data-lang="vi">Học từ một repo: /dream</a><a href="#dream" data-lang="en">One repository: /dream</a></li>
           <li><a href="#dream-org" data-lang="vi">Chia sẻ cái chung: /dream org</a><a href="#dream-org" data-lang="en">The organisation: /dream org</a></li>
           <li><a href="#add-by-hand" data-lang="vi">Tự thêm một quy tắc</a><a href="#add-by-hand" data-lang="en">Add a rule by hand</a></li>
           <li><a href="#reviewing" data-lang="vi">Review và merge</a><a href="#reviewing" data-lang="en">Reviewing and merging</a></li>
           <li><a href="#steering" data-lang="vi">Định hướng Dreaming</a><a href="#steering" data-lang="en">Steering Dreaming</a></li>
+          <li><a href="#will-not" data-lang="vi">Những gì nó không làm</a><a href="#will-not" data-lang="en">What it will not do</a></li>
         </ul>
       </div>
       <div class="navgroup sub">
-        <p class="navgroup-title" data-lang="vi">3. Dreaming hoạt động thế nào</p>
-        <p class="navgroup-title" data-lang="en">3. How Dreaming works</p>
+        <p class="navgroup-title" data-lang="vi">3. Các nguyên tắc</p>
+        <p class="navgroup-title" data-lang="en">3. The principles</p>
         <ul>
-          <li><a href="#cycle" data-lang="vi">3.1 Toàn cảnh chu trình</a><a href="#cycle" data-lang="en">3.1 The cycle at a glance</a></li>
-          <li><a href="#repo-pass" data-lang="vi">3.2 Pass của một repo</a><a href="#repo-pass" data-lang="en">3.2 A repository pass</a></li>
-          <li><a href="#org-pass" data-lang="vi">3.3 Pass của tổ chức</a><a href="#org-pass" data-lang="en">3.3 An organisation pass</a></li>
-          <li><a href="#who-does-what" data-lang="vi">3.4 Ai làm gì</a><a href="#who-does-what" data-lang="en">3.4 Who does what</a></li>
-          <li><a href="#entry" data-lang="vi">3.5 Knowledge Entry</a><a href="#entry" data-lang="en">3.5 The Knowledge Entry</a></li>
-          <li><a href="#reaches-worker" data-lang="vi">3.6 Knowledge đến Worker</a><a href="#reaches-worker" data-lang="en">3.6 How it reaches a Worker</a></li>
-          <li><a href="#confidence" data-lang="vi">3.7 Độ tin cậy và quên</a><a href="#confidence" data-lang="en">3.7 Confidence and forgetting</a></li>
-          <li><a href="#metric" data-lang="vi">3.8 Chỉ số duy nhất</a><a href="#metric" data-lang="en">3.8 The one metric</a></li>
-          <li><a href="#safety" data-lang="vi">3.9 Các cam kết an toàn</a><a href="#safety" data-lang="en">3.9 Safety guarantees</a></li>
+          <li><a href="#p-night" data-lang="vi">a) Ca đêm đọc nhật ký</a><a href="#p-night" data-lang="en">a) The night shift</a></li>
+          <li><a href="#p-split" data-lang="vi">b) Script đếm, model phán đoán</a><a href="#p-split" data-lang="en">b) Scripts count, models judge</a></li>
+          <li><a href="#p-tiers" data-lang="vi">c) Hai cuốn sổ</a><a href="#p-tiers" data-lang="en">c) Two notebooks</a></li>
+          <li><a href="#p-checks" data-lang="vi">d) Quy tắc có script kiểm</a><a href="#p-checks" data-lang="en">d) A rule a script checks</a></li>
+          <li><a href="#p-forget" data-lang="vi">e) Quên vì sai, không vì im lặng</a><a href="#p-forget" data-lang="en">e) Forgotten for being wrong</a></li>
+          <li><a href="#words" data-lang="vi">Đổi từ</a><a href="#words" data-lang="en">Word swaps</a></li>
+        </ul>
+      </div>
+      <div class="navgroup sub">
+        <p class="navgroup-title" data-lang="vi">4. Chi tiết cách hoạt động</p>
+        <p class="navgroup-title" data-lang="en">4. How it works, in detail</p>
+        <ul>
+          <li><a href="#cycle" data-lang="vi">4.1 Toàn cảnh chu trình</a><a href="#cycle" data-lang="en">4.1 The cycle at a glance</a></li>
+          <li><a href="#repo-pass" data-lang="vi">4.2 Một repository pass</a><a href="#repo-pass" data-lang="en">4.2 A repository pass</a></li>
+          <li><a href="#org-pass" data-lang="vi">4.3 Một organisation pass</a><a href="#org-pass" data-lang="en">4.3 An organisation pass</a></li>
+          <li><a href="#roles" data-lang="vi">4.4 Các vai trò</a><a href="#roles" data-lang="en">4.4 The roles</a></li>
+          <li><a href="#entry" data-lang="vi">4.5 Định dạng entry</a><a href="#entry" data-lang="en">4.5 The entry format</a></li>
+          <li><a href="#reaches-worker" data-lang="vi">4.6 Knowledge đến Worker</a><a href="#reaches-worker" data-lang="en">4.6 How it reaches a Worker</a></li>
+          <li><a href="#scopes" data-lang="vi">4.7 Scope</a><a href="#scopes" data-lang="en">4.7 Scopes</a></li>
+          <li><a href="#confidence" data-lang="vi">4.8 Độ tin cậy và quên</a><a href="#confidence" data-lang="en">4.8 Confidence and forgetting</a></li>
+          <li><a href="#metric" data-lang="vi">4.9 Chỉ số duy nhất</a><a href="#metric" data-lang="en">4.9 The one metric</a></li>
+          <li><a href="#safety" data-lang="vi">4.10 Các cam kết an toàn</a><a href="#safety" data-lang="en">4.10 Safety guarantees</a></li>
         </ul>
       </div>
       <div class="navgroup sub">
         <p class="navgroup-title" data-lang="vi">Repo này</p>
         <p class="navgroup-title" data-lang="en">This repository</p>
         <ul>
-          <li><a href="#contents" data-lang="vi">4. Nội dung repo</a><a href="#contents" data-lang="en">4. What's in it</a></li>
-          <li><a href="#working" data-lang="vi">5. Làm việc trên repo</a><a href="#working" data-lang="en">5. Working on it</a></li>
-          <li><a href="#status" data-lang="vi">6. Trạng thái</a><a href="#status" data-lang="en">6. Status</a></li>
+          <li><a href="#contents" data-lang="vi">Nội dung repo</a><a href="#contents" data-lang="en">What's in it</a></li>
+          <li><a href="#deps" data-lang="vi">Phụ thuộc</a><a href="#deps" data-lang="en">What it depends on</a></li>
+          <li><a href="#working" data-lang="vi">Làm việc trên repo</a><a href="#working" data-lang="en">Working on it</a></li>
+          <li><a href="#status" data-lang="vi">Trạng thái</a><a href="#status" data-lang="en">Status</a></li>
         </ul>
       </div>
     </nav>
@@ -291,19 +429,10 @@
       <div class="hero-inner">
         <h1 class="hero-title">Foreman-Knowledge</h1>
         <p class="hero-tag"><span data-lang="vi">Organisation Knowledge và Dreaming cho Foreman</span><span data-lang="en">Organisation Knowledge and Dreaming for Foreman</span></p>
-        <p class="hero-lede" data-lang="vi"><strong>Mọi điều Foreman học được qua các lần chạy, giữ ở một nơi, cùng với quy trình giữ cho nó luôn đúng.</strong></p>
-        <p class="hero-lede" data-lang="en"><strong>What every Foreman run learns, kept in one place, and the process that keeps it true.</strong></p>
-
-        <p data-lang="vi">Repo này chứa hai thứ:</p>
-        <p data-lang="en">This repository holds two things:</p>
-        <ul data-lang="vi">
-          <li><strong>Organisation Knowledge</strong>: các quy tắc và bài học đúng ở <em>mọi</em> dự án, bất kể repo nào — quy tắc code style, cấu trúc và UI của chủ repo, cùng những gì đã học được một cách khó khăn về một technology stack (Kotlin, Compose, Gradle, testing, thiết bị…).</li>
-          <li><strong>Dreaming</strong>: quy trình viết ra Knowledge đó. Nó đọc transcript của các session Claude Code đã qua, chắt lọc thành các entry ngắn, rồi đề xuất chúng dưới dạng pull request để một người review.</li>
-        </ul>
-        <ul data-lang="en">
-          <li><strong>Organisation Knowledge</strong>: the rules and lessons that hold in <em>every</em> project, whatever the repository: the owner's own code-style, layout and UI rules, and what was learned the hard way about a technology stack (Kotlin, Compose, Gradle, testing, devices…).</li>
-          <li><strong>Dreaming</strong>: the process that writes that Knowledge. It reads the transcripts of past Claude Code sessions, distils them into short entries, and proposes them as pull requests that a person reviews.</li>
-        </ul>
+        <p class="hero-lede" data-lang="vi"><strong>Mỗi lần Foreman chạy đều học được điều gì đó. Repo này giữ lại, kiểm tra, rồi trao nó cho lần chạy sau.</strong></p>
+        <p class="hero-lede" data-lang="en"><strong>Every Foreman run learns something. This repository keeps it, checks it, and hands it to the next run.</strong></p>
+        <p data-lang="vi">Ý tưởng chỉ có vậy. Phần còn lại của trang giải thích chậm rãi: từ ngữ đơn giản trước, thuật ngữ chính xác sau.</p>
+        <p data-lang="en">That is the whole idea. The rest of this page explains it slowly — small words first, precise words second.</p>
 
         <div class="quoteblock">
           <p data-lang="vi">Agent quên. Repository thì không.</p>
@@ -316,43 +445,88 @@
 
         <div class="hero-ctas">
           <div class="install-snippet"><code id="install-cmd">/dream</code><button id="copy-install" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+          <a class="btn btn-primary" href="#use"><span data-lang="vi">Bắt đầu dùng</span><span data-lang="en">Get started</span></a>
           <a class="btn btn-ghost" href="#cycle"><span data-lang="vi">Xem cách nó hoạt động</span><span data-lang="en">See how it works</span></a>
         </div>
       </div>
     </section>
 
-    <!-- ================= 1. WHAT IS DREAMING ================= -->
+    <!-- ================= 1. WHAT IS IT ================= -->
     <section class="sec" id="what">
       <p class="sec-kicker" data-lang="vi">Phần 1</p><p class="sec-kicker" data-lang="en">Part 1</p>
-      <h2 data-lang="vi">1. Dreaming là gì?</h2><h2 data-lang="en">1. What is Dreaming?</h2>
+      <h2 data-lang="vi">1. Nó là gì?</h2><h2 data-lang="en">1. What is it?</h2>
 
-      <div class="subsec" id="short-version">
-        <h3 data-lang="vi">Phiên bản ngắn</h3><h3 data-lang="en">The short version</h3>
-        <p data-lang="vi"><a href="https://github.com/Phong-Kaster/Foreman" target="_blank" rel="noopener">Foreman</a> xây tính năng bằng các AI agent bắt đầu mỗi task với bộ nhớ trống. Những gì một agent học được hôm qua (một build hỏng theo kiểu nào đó, chủ repo đã sửa một thói quen) sẽ mất hôm nay, trừ khi có ai đó ghi lại.</p>
-        <p data-lang="en"><a href="https://github.com/Phong-Kaster/Foreman" target="_blank" rel="noopener">Foreman</a> builds features with AI agents that start every task with an empty memory. Whatever an agent learned yesterday (that a build fails a certain way, that the owner corrected a habit) is gone today unless someone writes it down.</p>
-        <p data-lang="vi"><strong>Dreaming chính là "ai đó".</strong> Cái tên đến từ việc giấc ngủ làm cho con người: ngày hôm đó được phát lại, điều quan trọng được giữ, nhiễu bị bỏ. Một <strong>Dreaming Pass</strong> phát lại các session đã qua theo cùng cách:</p>
-        <p data-lang="en"><strong>Dreaming is that someone.</strong> The name comes from what sleep does for people: the day is replayed, what mattered is kept, the noise is dropped. A <strong>Dreaming Pass</strong> replays past sessions in the same way:</p>
-
+      <div class="subsec" id="eli5">
+        <h3 data-lang="vi">Giải thích cho trẻ lên năm</h3><h3 data-lang="en">Explain it like I'm five</h3>
+        <p data-lang="vi"><a href="https://github.com/Phong-Kaster/Foreman" target="_blank" rel="noopener">Foreman</a> thuê những người thợ <strong>mỗi sáng thức dậy là quên sạch mọi thứ</strong>. Foreman xử lý chuyện đó bằng một cuốn sổ để trên bàn: trước khi nghỉ, mỗi người thợ ghi lại mình đã làm gì, và người thợ sau đọc nó.</p>
+        <p data-lang="en"><a href="https://github.com/Phong-Kaster/Foreman" target="_blank" rel="noopener">Foreman</a> hires builders who <strong>forget everything every morning</strong>. Foreman makes that work with a notebook on the desk: before stopping, each builder writes down what they did, and the next builder reads it.</p>
+        <p data-lang="vi">Nhưng một cuốn sổ chỉ giúp được <em>một ngôi nhà đó</em>. Và thợ ghi vào đó rất nhiều thứ vụn vặt. Vì vậy repo này thêm hai thứ:</p>
+        <p data-lang="en">But a notebook only helps <em>that one house</em>. And builders write a lot of noise in it. So this repository adds two things:</p>
         <div class="rulegrid">
           <div class="rulecard"><span class="num">1</span>
-            <h4 data-lang="vi">Đọc lại</h4><h4 data-lang="en">Replay</h4>
-            <p data-lang="vi">Đọc những gì đã xảy ra: mọi lỗi, mọi lần làm lại, mọi lần một người gõ để sửa.</p>
-            <p data-lang="en">It reads what happened: every error, every retry, every correction a person typed.</p></div>
+            <h4 data-lang="vi">Một ca đêm</h4><h4 data-lang="en">A night shift</h4>
+            <p data-lang="vi">Trong lúc thợ ngủ, có người đọc nhật ký của họ trong ngày: mọi lỗi, mọi lần làm lại, mọi lần bạn phải sửa họ. Họ giữ lại điều đáng nhớ thành những quy tắc ngắn: <em>"Đừng bao giờ làm X, vì Y; hãy làm Z."</em> Bỏ đi phần nhiễu, gộp điều được nói hai lần, gạch bỏ điều hoá ra sai. Ca đêm đó tên là <strong>Dreaming</strong>, vì giấc ngủ làm đúng việc ấy với con người.</p>
+            <p data-lang="en">While the builders sleep, someone reads their diaries from the day: every mistake, every retry, every time you had to correct them. They keep what is worth remembering as short rules — <em>"Never do X, because Y; do Z instead."</em> They drop the noise, merge what was said twice, and cross out what turned out wrong. That night shift is called <strong>Dreaming</strong>, because that is what sleep does for people.</p>
+          </div>
           <div class="rulecard"><span class="num">2</span>
-            <h4 data-lang="vi">Giữ lại</h4><h4 data-lang="en">Keep</h4>
-            <p data-lang="vi">Giữ điều đáng nhớ thành <strong>Knowledge Entry</strong> ngắn: "<strong>Never</strong> X, because Y; instead Z."</p>
-            <p data-lang="en">It keeps what is worth remembering as short <strong>Knowledge Entries</strong>: "<strong>Never</strong> X, because Y; instead Z."</p></div>
+            <h4 data-lang="vi">Một cuốn sổ tay của công ty</h4><h4 data-lang="en">A company handbook</h4>
+            <p data-lang="vi">Có quy tắc chỉ đúng ở một ngôi nhà (<em>"cửa trước nhà này hay kẹt"</em>). Có quy tắc đúng ở mọi ngôi nhà công ty từng xây (<em>"luôn dán nhãn hộp cầu chì"</em>). Loại thứ hai vào một cuốn sổ tay mà <strong>mọi</strong> người thợ ở <strong>mọi</strong> công trình đọc trước khi bắt đầu. Cuốn sổ tay đó là repo này.</p>
+            <p data-lang="en">Some rules are true in one house only (<em>"this house's front door sticks"</em>). Others are true in every house the company ever builds (<em>"always label the fuse box"</em>). The second kind goes into one handbook that <strong>every</strong> builder on <strong>every</strong> job reads before starting. That handbook is this repository.</p>
+          </div>
           <div class="rulecard"><span class="num">3</span>
-            <h4 data-lang="vi">Dọn dẹp</h4><h4 data-lang="en">Tidy</h4>
-            <p data-lang="vi">Bỏ nhiễu, gộp điều bị nói hai lần, và cho nghỉ hưu điều hoá ra là sai.</p>
-            <p data-lang="en">It drops what was noise, merges what was said twice, and retires what turned out to be wrong.</p></div>
-          <div class="rulecard"><span class="num">4</span>
-            <h4 data-lang="vi">Đề xuất</h4><h4 data-lang="en">Propose</h4>
-            <p data-lang="vi">Đề xuất kết quả dưới dạng <strong>pull request</strong>. Chỉ sau khi một người merge, agent mới nhìn thấy nó.</p>
-            <p data-lang="en">It proposes the result as a <strong>pull request</strong>. Only after a person merges it does any agent see it.</p></div>
+            <h4 data-lang="vi">Không gì được ghi vào khi bạn chưa ký</h4><h4 data-lang="en">Nothing goes in until you sign</h4>
+            <p data-lang="vi">Ca đêm không bao giờ tự ghi thẳng vào sổ. Nó đưa bạn một đề xuất. Bạn đọc, gạch điều bạn không đồng ý, rồi ký. Chỉ khi đó người thợ mới thấy nó.</p>
+            <p data-lang="en">The night shift never writes directly. It hands you a proposal. You read it, cross out what you disagree with, and sign. Only then does any builder see it.</p>
+          </div>
         </div>
-        <p data-lang="vi">Lần tới một Worker của Foreman bắt đầu một task, các entry áp dụng cho task đó được đưa vào brief của nó. Lỗi đã tốn một lần làm lại tuần trước giờ là một dòng nó đọc trước khi viết bất kỳ dòng code nào.</p>
-        <p data-lang="en">The next time a Foreman Worker starts a task, the entries that apply to that task are put in its brief. The mistake that cost an attempt last week is now a line it reads before it writes any code.</p>
+        <p data-lang="vi">Đó là Foreman-Knowledge. Ca đêm giúp cùng một lỗi không phải trả giá hai lần. Cuốn sổ tay giúp bài học ở một dự án có ích cho mọi dự án khác. Chữ ký của bạn giúp không điều sai nào lọt vào mà không ai hay.</p>
+        <p data-lang="en">That's Foreman-Knowledge. The night shift is why the same mistake is not paid for twice. The handbook is why a lesson learned in one project helps every other project. Your signature is why nothing wrong slips in unnoticed.</p>
+      </div>
+
+      <div class="subsec" id="grown-up">
+        <h3 data-lang="vi">Phiên bản kỹ thuật</h3><h3 data-lang="en">Now the grown-up version</h3>
+        <p data-lang="vi">Foreman-Knowledge là <strong>lớp tri thức của Foreman</strong>. Agent của Foreman bắt đầu mỗi task với context trống; repo này quyết định chúng được dặn gì trước khi viết dòng code nào, và giữ cho thông tin đó chính xác theo thời gian. Nó gồm hai phần:</p>
+        <p data-lang="en">Foreman-Knowledge is the <strong>knowledge layer of Foreman</strong>. Foreman's agents start every task with an empty context; this repository decides what they are told before they write any code, and keeps that information accurate over time. It is two pieces:</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th data-lang="vi">Phần</th><th data-lang="en">Piece</th><th data-lang="vi">Là gì</th><th data-lang="en">What it is</th><th data-lang="vi">Ở đâu</th><th data-lang="en">Where</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Organisation Knowledge</strong></td><td data-lang="vi">Các quy tắc và bài học đúng ở <em>mọi</em> repo: quy tắc code style, cấu trúc và UI của chủ repo, và những gì đã học được một cách khó khăn về một stack (Kotlin, Compose, Gradle, testing, thiết bị…). Mỗi quy tắc một file markdown, gọi là <strong>Knowledge Entry</strong>.</td><td data-lang="en">The rules and lessons that hold in <em>every</em> repository: the owner's code-style, layout and UI rules, and what was learned the hard way about a stack (Kotlin, Compose, Gradle, testing, devices…). One markdown file per rule — a <strong>Knowledge Entry</strong>.</td><td><code>entries/&lt;area&gt;/&lt;id&gt;.md</code></td></tr>
+            <tr><td><strong>Dreaming</strong> (<code>/dream</code>)</td><td data-lang="vi">Quy trình viết ra Knowledge. Nó đọc transcript của các session Claude Code đã qua, chắt lọc thành entry, và đề xuất chúng dưới dạng pull request để một người review. Nó cũng kèm <code>knowledge.py</code>, cánh cửa duy nhất để Foreman đọc mọi thứ ở đây.</td><td data-lang="en">The process that writes Knowledge. It reads the transcripts of past Claude Code sessions, distils them into entries, and proposes them as a pull request a person reviews. It also ships <code>knowledge.py</code>, the only door through which Foreman reads any of it.</td><td><code>skills/dream/</code></td></tr>
+          </tbody>
+        </table></div>
+
+        <figure class="dia reveal" aria-label="The big picture">
+          <figcaption><span data-lang="vi">Toàn cảnh: từ một session có vấn đề đến một quy tắc mà lần chạy sau đọc</span><span data-lang="en">The big picture: from a session that went wrong to a rule the next run reads</span></figcaption>
+          <div class="legend"><span><i class="you"></i><span data-lang="vi">Bạn</span><span data-lang="en">You</span></span><span><i class="code"></i><span data-lang="vi">Script, không có AI</span><span data-lang="en">Script, no AI</span></span><span><i class="ai"></i><span data-lang="vi">Orchestrator của Dreaming</span><span data-lang="en">Dreaming orchestrator</span></span><span><i class="wk"></i>Analyst</span><span><i class="chk"></i>Foreman</span><span><i class="k-ar"></i><span data-lang="vi">bước tiếp theo</span><span data-lang="en">next step</span></span><span><i class="k-back"></i><span data-lang="vi">quay lại</span><span data-lang="en">goes back</span></span></div>
+          <div class="flow">
+            <div class="nd"><div class="ttl"><span class="cn" aria-hidden="true">1</span><b data-lang="vi">Các lần chạy Foreman</b><b data-lang="en">Foreman runs</b></div><span class="s" data-lang="vi">và session của bạn: transcript Claude Code</span><span class="s" data-lang="en">and your own sessions: Claude Code transcripts</span></div>
+            <span class="ar" aria-hidden="true"></span>
+            <div class="nd ai"><div class="ttl"><span class="cn" aria-hidden="true">2</span><b>/dream</b></div><span class="s" data-lang="vi">đọc chúng, đề xuất bài học cho repo</span><span class="s" data-lang="en">reads them, proposes repository lessons</span></div>
+            <span class="ar" aria-hidden="true"></span>
+            <div class="nd you"><div class="ttl"><span class="cn" aria-hidden="true">3</span><b data-lang="vi">Bạn merge</b><b data-lang="en">You merge</b></div><span class="s" data-lang="vi">PR Dreaming của repo</span><span class="s" data-lang="en">the repository's Dreaming PR</span></div>
+            <span class="ar" aria-hidden="true"></span>
+            <div class="nd ai"><div class="ttl"><span class="cn" aria-hidden="true">4</span><b>/dream org</b></div><span class="s" data-lang="vi">nhấc ra điều đúng ở mọi app</span><span class="s" data-lang="en">lifts what holds in every app</span></div>
+            <span class="ar" aria-hidden="true"></span>
+            <div class="nd you"><div class="ttl"><span class="cn" aria-hidden="true">5</span><b data-lang="vi">Bạn merge</b><b data-lang="en">You merge</b></div><span class="s" data-lang="vi">PR tổ chức vào <code>entries/</code></span><span class="s" data-lang="en">the organisation PR into <code>entries/</code></span></div>
+            <span class="ar" aria-hidden="true"></span>
+            <div class="nd chk"><div class="ttl"><span class="cn" aria-hidden="true">6</span><b data-lang="vi">Lần chạy Foreman sau</b><b data-lang="en">The next Foreman run</b></div><span class="s" data-lang="vi">brief của mọi Worker mang điều áp dụng</span><span class="s" data-lang="en">every Worker's Brief carries what applies</span></div>
+          </div>
+          <div class="back"><span class="bl" data-lang="vi">session của nó được pass sau đọc</span><span class="bl" data-lang="en">its sessions are read by the next pass</span></div>
+          <div class="dia-read">
+            <p class="dia-key"><span data-lang="vi"><b>Ý chính:</b> Dreaming đề xuất, bạn merge, Foreman chuyển giao. Không gì đến được agent mà không qua tay bạn hai lần.</span><span data-lang="en"><b>In one line:</b> Dreaming proposes, you merge, Foreman delivers. Nothing reaches an agent without passing through your hands twice.</span></p>
+            <p class="dia-h" data-lang="vi">Cách đọc. Số khớp với số trên hình.</p><p class="dia-h" data-lang="en">How to read it. The numbers match the numbers in the diagram.</p>
+            <ol class="dia-notes">
+              <li><span class="cn">1</span><p data-lang="vi">Mỗi lần Foreman chạy, và mỗi session Claude Code bạn làm việc, để lại một transcript dưới <code>~/.claude/projects/</code>. Đó là nguyên liệu thô.</p><p data-lang="en">Every Foreman run, and every Claude Code session you work in, leaves a transcript under <code>~/.claude/projects/</code>. That is the raw material.</p></li>
+              <li><span class="cn">2</span><p data-lang="vi"><code>/dream</code> đọc transcript của một repo kể từ pass trước và đề xuất bài học cho <code>.harness/knowledge/</code> của repo đó. Foreman tự chạy nó ở cuối mọi lần chạy kết thúc <code>DONE</code> hoặc <code>DONE_PARTIAL</code>.</p><p data-lang="en"><code>/dream</code> reads the transcripts of one repository since its last pass and proposes lessons for that repository's <code>.harness/knowledge/</code>. Foreman starts it by itself at the end of every run that ends <code>DONE</code> or <code>DONE_PARTIAL</code>.</p></li>
+              <li><span class="cn">3</span><p data-lang="vi">Bạn review và merge pull request đó. Trước khi merge, không gì thay đổi.</p><p data-lang="en">You review and merge that pull request. Until then, nothing changes.</p></li>
+              <li><span class="cn">4</span><p data-lang="vi"><code>/dream org</code> đọc những gì các repository pass tạo ra và chọn điều sẽ đúng ở <em>bất kỳ</em> app nào.</p><p data-lang="en"><code>/dream org</code> reads what the repository passes produced and picks out what would be true in <em>any</em> app.</p></li>
+              <li><span class="cn">5</span><p data-lang="vi">Bạn review và merge pull request đó vào <code>entries/</code> ở đây.</p><p data-lang="en">You review and merge that pull request into <code>entries/</code> here.</p></li>
+              <li><span class="cn">6</span><p data-lang="vi">Ở lần khởi chạy kế tiếp, Foreman ghim <code>main</code> của repo này. Brief của mọi Worker mang các entry khớp với task của nó. Đường nét đứt: session của lần chạy đó lại là nguyên liệu cho pass sau.</p><p data-lang="en">At its next launch, Foreman pins this repository's <code>main</code>. Every Worker's Brief then carries the entries that match its task. The dashed line: that run's sessions feed the next pass.</p></li>
+            </ol>
+          </div>
+        </figure>
+
+        <div class="callout"><p data-lang="vi"><strong>Bạn nhận được gì:</strong> ít lần làm lại hơn. Một lỗi tuần trước khiến Worker mất một lần thử sẽ trở thành một dòng nó đọc trước khi viết code — và nếu script kiểm tra được, thành một lỗi compile khiến nó không thể nộp bài.</p><p data-lang="en"><strong>What you get:</strong> fewer second attempts. A mistake that cost a Worker an attempt last week becomes a line it reads before it writes any code — and, when a script can check it, a build failure it cannot hand in.</p></div>
       </div>
 
       <div class="subsec" id="what-is-an-entry">
@@ -390,8 +564,8 @@ that every lambda argument is named inside the parentheses; instead write it by 
           <p data-lang="vi">Đọc nó là: <em>mỗi khi một Worker đụng vào file <code>.kt</code> hoặc <code>.kts</code>, nhắc nó quy tắc này; và vì entry có <code>check</code>, làm build của nó fail nếu nó vẫn thêm trailing lambda.</em></p>
           <p data-lang="en">Read it as: <em>whenever a Worker touches a <code>.kt</code> or <code>.kts</code> file, remind it of this rule; and because it names a <code>check</code>, also fail its build if it adds a trailing lambda anyway.</em></p>
         </div>
-        <p data-lang="vi">Entry đến từ hai nơi: <strong>Dreaming</strong> viết chúng từ các session đã qua, và <strong>bạn</strong> có thể tự viết (<a href="#add-by-hand">Tự thêm một quy tắc</a>). Dù cách nào, một người merge nó trước khi agent nào thấy. Mọi trường được giải thích ở <a href="#entry">3.5 Knowledge Entry</a>.</p>
-        <p data-lang="en">Entries come from two places: <strong>Dreaming</strong> writes them from past sessions, and <strong>you</strong> can write one yourself (<a href="#add-by-hand">Add a rule by hand</a>). Either way, a person merges it before any agent sees it. Every field is explained in <a href="#entry">3.5 The Knowledge Entry</a>.</p>
+        <p data-lang="vi">Entry đến từ hai nơi: <strong>Dreaming</strong> viết chúng từ các session đã qua, và <strong>bạn</strong> có thể tự viết (<a href="#add-by-hand">Tự thêm một quy tắc</a>). Dù cách nào, một người merge nó trước khi agent nào thấy. Mọi trường được giải thích ở <a href="#entry">4.5 Knowledge Entry</a>.</p>
+        <p data-lang="en">Entries come from two places: <strong>Dreaming</strong> writes them from past sessions, and <strong>you</strong> can write one yourself (<a href="#add-by-hand">Add a rule by hand</a>). Either way, a person merges it before any agent sees it. Every field is explained in <a href="#entry">4.5 The Knowledge Entry</a>.</p>
       </div>
 
       <div class="subsec" id="why-it-exists">
@@ -409,24 +583,6 @@ that every lambda argument is named inside the parentheses; instead write it by 
         </table></div>
         <p data-lang="vi">Dreaming đo tỉ lệ đó ở mọi pass và gọi tên nguyên nhân của từng lần làm lại, để thay đổi tiếp theo đi đúng chỗ giúp được nhiều nhất.</p>
         <p data-lang="en">Dreaming measures that rate on every pass and names the cause of every retry, so the next change goes where it helps most.</p>
-      </div>
-
-      <div class="subsec" id="words">
-        <h3 data-lang="vi">Các thuật ngữ</h3><h3 data-lang="en">The words this page uses</h3>
-        <div class="tablewrap"><table>
-          <thead><tr><th data-lang="vi">Thuật ngữ</th><th data-lang="en">Term</th><th data-lang="vi">Nghĩa</th><th data-lang="en">Meaning</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Knowledge Entry</strong></td><td data-lang="vi">Một file markdown: frontmatter JSON (id, kind, trigger, bằng chứng) và một phần thân ngắn. Đơn vị của mọi thứ ở đây.</td><td data-lang="en">One markdown file: a JSON frontmatter (id, kind, triggers, evidence) and a short body. The unit of everything here.</td></tr>
-            <tr><td><strong>Episode</strong></td><td data-lang="vi">Điều đã xảy ra một lần: task, đã thử gì, cái gì hỏng, cái gì sửa được.</td><td data-lang="en">What happened once: the task, what was tried, what failed, what fixed it.</td></tr>
-            <tr><td><strong>Lesson</strong></td><td data-lang="vi">Điều mà nhiều episode cộng lại, viết thành một chỉ dẫn.</td><td data-lang="en">What several episodes add up to, written as an instruction.</td></tr>
-            <tr><td><strong>Solution</strong></td><td data-lang="vi">Cách làm tốt một loại việc lặp lại, thành các bước đánh số. Chỉ học từ commit đã merge.</td><td data-lang="en">How a recurring kind of work is done well, as numbered steps. Learned only from merged commits.</td></tr>
-            <tr><td><strong>Repository Knowledge</strong></td><td data-lang="vi">Entry đúng cho một repo. Nằm trong repo đó, ở <code>.harness/knowledge/</code>.</td><td data-lang="en">Entries true for one repository. They live in that repository, under <code>.harness/knowledge/</code>.</td></tr>
-            <tr><td><strong>Organisation Knowledge</strong></td><td data-lang="vi">Entry đúng ở mọi repo. Nằm ở đây, trong <code>entries/</code>.</td><td data-lang="en">Entries true in any repository. They live here, under <code>entries/</code>.</td></tr>
-            <tr><td><strong>Dreaming Pass</strong></td><td data-lang="vi">Một lần chạy <code>/dream</code> (một repo) hoặc <code>/dream org</code> (cả tổ chức).</td><td data-lang="en">One run of <code>/dream</code> (one repository) or <code>/dream org</code> (the organisation).</td></tr>
-            <tr><td><strong>Steering File</strong></td><td data-lang="vi"><a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/DREAMING.md" target="_blank" rel="noopener"><code>DREAMING.md</code></a>: chỉ dẫn của chủ repo về điều Dreaming cần quan tâm và điều nên bỏ qua.</td><td data-lang="en"><a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/DREAMING.md" target="_blank" rel="noopener"><code>DREAMING.md</code></a>: the owner's instructions on what Dreaming should care about and what it should ignore.</td></tr>
-            <tr><td><strong>Watermark</strong></td><td data-lang="vi">Chỗ pass trước dừng đọc, để pass sau bắt đầu từ đó.</td><td data-lang="en">Where the last pass stopped reading, so the next one starts there.</td></tr>
-          </tbody>
-        </table></div>
       </div>
     </section>
 
@@ -451,11 +607,22 @@ that every lambda argument is named inside the parentheses; instead write it by 
 
       <div class="subsec" id="install">
         <h3 data-lang="vi">Cài skill một lần</h3><h3 data-lang="en">Install the skill once</h3>
-        <p data-lang="vi">Link skill vào thư mục skill của user, để nó luôn chạy bản <code>main</code> mới nhất của bản clone này (Windows):</p>
-        <p data-lang="en">Link the skill into your user skills, so it always runs the latest <code>main</code> of this clone (Windows):</p>
-        <div class="codewrap"><pre><code id="code-install">mklink /J "%USERPROFILE%\.claude\skills\dream" "D:\Valve\Personal\Foreman-Knowledge\skills\dream"</code></pre><button class="copybtn" data-copy-target="code-install" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
-        <p data-lang="vi">Trên macOS hoặc Linux, <code>ln -s &lt;clone&gt;/skills/dream ~/.claude/skills/dream</code> làm điều tương tự. Pull repo này là cập nhật skill; không cần cài lại.</p>
-        <p data-lang="en">On macOS or Linux, <code>ln -s &lt;clone&gt;/skills/dream ~/.claude/skills/dream</code> does the same. Pulling this repository updates the skill; there is nothing to reinstall.</p>
+        <p data-lang="vi">Link skill vào thư mục skill cấp user, để nó luôn chạy bản <code>main</code> bạn pull gần nhất:</p>
+        <p data-lang="en">Link the skill into your user-level skills, so it always runs the <code>main</code> you last pulled:</p>
+        <div class="codewrap"><pre><code id="code-install-win">:: Windows (cmd)
+mklink /J "%USERPROFILE%\.claude\skills\dream" "&lt;clone&gt;\skills\dream"</code></pre><button class="copybtn" data-copy-target="code-install-win" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+        <div class="codewrap"><pre><code id="code-install-nix"># macOS / Linux
+ln -s &lt;clone&gt;/skills/dream ~/.claude/skills/dream</code></pre><button class="copybtn" data-copy-target="code-install-nix" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+        <p data-lang="vi">Pull repo này là cập nhật skill. Không cần cài lại.</p>
+        <p data-lang="en">Pulling this repository updates the skill. There is nothing to reinstall.</p>
+      </div>
+
+      <div class="subsec" id="connect">
+        <h3 data-lang="vi">Kết nối với Foreman</h3><h3 data-lang="en">Connect it to Foreman</h3>
+        <p data-lang="vi">Không cần cấu hình tay. Lần đầu bạn chạy <code>/foreman</code>, nó hỏi đường dẫn tới bản clone Foreman-Knowledge của bạn và nhớ nó trong <code>~/.foreman/config.json</code>. Từ đó, mỗi lần khởi chạy, nó ghim commit trên <code>main</code> của repo này vào <code>.harness/org/</code> của repo đang dùng (git bỏ qua thư mục này), nên một lần chạy đọc đúng một phiên bản Organisation Knowledge từ đầu đến cuối.</p>
+        <p data-lang="en">Nothing to configure by hand. The first time you run <code>/foreman</code>, it asks for the path of your Foreman-Knowledge clone and remembers it in <code>~/.foreman/config.json</code>. From then on, every launch pins the commit on this repository's <code>main</code> into the consumer's <code>.harness/org/</code> (git-ignored), so a run reads one fixed version of the Organisation Knowledge from start to end.</p>
+        <p data-lang="vi">Không có bản clone, hoặc không có Python 3? Foreman vẫn chạy như trước, với Knowledge được giữ bằng tay trong <code>PROJECT.md</code>.</p>
+        <p data-lang="en">No clone, or no Python 3? Foreman works as before, with its Knowledge kept by hand in <code>PROJECT.md</code>.</p>
       </div>
 
       <div class="subsec" id="dream">
@@ -468,7 +635,7 @@ that every lambda argument is named inside the parentheses; instead write it by 
           <li><strong>Nó tạo ra gì:</strong> một pull request trên branch <code>dream/&lt;date&gt;</code>, chỉ thay đổi <code>.harness/knowledge/</code>. Mô tả được viết cho người review không theo dõi lần chạy: mỗi thay đổi kèm điều đã xảy ra và lý do đề xuất.</li>
           <li><strong>Chạy từ đâu:</strong> từ bất kỳ branch nào, kể cả khi còn thay đổi chưa commit. Pass làm việc trong worktree riêng và không bao giờ đụng vào checkout hay branch mặc định của bạn.</li>
           <li><strong>Pass thứ hai trước khi bạn merge</strong> sẽ cộng vào cùng pull request thay vì mở cái mới.</li>
-          <li><strong>Foreman tự chạy nó cho bạn</strong> ở cuối mọi lần chạy kết thúc bằng <code>DONE</code> hoặc <code>DONE_PARTIAL</code> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-054-a-run-ends-by-proposing-what-it-taught-as-a-pull-request-of-its-own.md" target="_blank" rel="noopener">ADR-054</a>).</li>
+          <li><strong>Foreman tự chạy nó cho bạn</strong> ở cuối mọi lần chạy kết thúc bằng <code>DONE</code> hoặc <code>DONE_PARTIAL</code> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-054-a-run-ends-by-proposing-what-it-taught-as-a-pull-request-of-its-own.md" target="_blank" rel="noopener">ADR-054</a>); <code>-NoDream</code> tắt việc này.</li>
           <li><strong>Ngôn ngữ:</strong> pull request được viết theo <code>language</code> trong <code>~/.foreman/config.json</code> (mặc định <code>en</code>, hoặc <code>vi</code>). Bản thân các entry luôn bằng tiếng Anh, vì mọi brief của Worker đều vậy.</li>
         </ul>
         <ul data-lang="en">
@@ -476,7 +643,7 @@ that every lambda argument is named inside the parentheses; instead write it by 
           <li><strong>What it produces:</strong> a pull request on a <code>dream/&lt;date&gt;</code> branch that changes only <code>.harness/knowledge/</code>. Its description is written for a reviewer who did not follow the run: every change comes with what happened and why it is proposed.</li>
           <li><strong>Where it can start:</strong> from any branch, even with uncommitted changes. A pass works in a worktree of its own and never touches your checkout or your default branch.</li>
           <li><strong>A second pass before you merge</strong> adds to the same pull request instead of opening another.</li>
-          <li><strong>Foreman runs it for you</strong> at the end of every run that ends <code>DONE</code> or <code>DONE_PARTIAL</code> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-054-a-run-ends-by-proposing-what-it-taught-as-a-pull-request-of-its-own.md" target="_blank" rel="noopener">ADR-054</a>).</li>
+          <li><strong>Foreman runs it for you</strong> at the end of every run that ends <code>DONE</code> or <code>DONE_PARTIAL</code> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-054-a-run-ends-by-proposing-what-it-taught-as-a-pull-request-of-its-own.md" target="_blank" rel="noopener">ADR-054</a>); <code>-NoDream</code> turns that off.</li>
           <li><strong>Language:</strong> the pull request is written in <code>language</code> from <code>~/.foreman/config.json</code> (<code>en</code> by default, or <code>vi</code>). The entries themselves are always English, because every Worker brief is.</li>
         </ul>
       </div>
@@ -537,10 +704,12 @@ like content = { … }; never someComposable { … }.</code></pre>
           <ul data-lang="vi">
             <li><code>when</code> quyết định <strong>khi nào Worker được nhắc</strong>. Điền ít nhất một danh sách: một glob file (glob của tổ chức bắt đầu bằng <code>**</code> hoặc <code>*</code>), một loại task, hoặc một đoạn text lỗi chính xác.</li>
             <li>Không nhắc path, file, commit hay tính năng của repo nào: entry tổ chức phải đúng ở mọi app. Validator từ chối entry nhắc đến source path của một repo.</li>
+            <li>Nếu quy tắc chỉ có nghĩa ở app có một bộ phận nào đó (ads, Media3…), thêm <code>scope</code> (<a href="#scopes">4.7</a>).</li>
           </ul>
           <ul data-lang="en">
             <li><code>when</code> decides <strong>when a Worker is reminded</strong>. Fill at least one list: a file glob (organisation globs start with <code>**</code> or <code>*</code>), a kind of task, or an exact error text.</li>
             <li>Name no repository's path, file, commit or feature: an organisation entry must stay true in any app. The validator refuses one that names a repository's source path.</li>
+            <li>If the rule only makes sense in apps that have a certain part (ads, Media3…), add a <code>scope</code> (<a href="#scopes">4.7</a>).</li>
           </ul></div></div>
         <div class="stepline"><span class="num">4</span><div class="body">
           <p data-lang="vi">Kiểm tra. Exit 0 và <code>N/N entries valid</code> nghĩa là schema chấp nhận nó:</p>
@@ -555,7 +724,7 @@ like content = { … }; never someComposable { … }.</code></pre>
           <p data-lang="en"><strong>When it takes effect:</strong> at the next Foreman launch, which pins the latest <code>main</code> of this repository. From then on, every Worker whose task touches matching files gets the rule's summary in its brief.</p>
         </div>
         <p data-lang="vi"><strong>Muốn ép buộc chứ không chỉ nhắc?</strong> Lời nhắc có thể bị lờ đi. Để làm build fail, quy tắc cần một <code>"check"</code>: một hàm nhỏ trong <code>skills/dream/scripts/checks.py</code> tìm vi phạm trong các dòng Worker thêm vào (bốn check hiện có là ví dụ). Đó là code, nên đi kèm test, trong một pull request riêng.</p>
-        <p data-lang="en"><strong>Want it enforced, not just reminded?</strong> A reminder can be ignored. To fail the build instead, the rule needs a <code>"check"</code>: a small function in <code>skills/dream/scripts/checks.py</code> that finds the violation in the lines a Worker adds (the four existing ones are examples). That is code, so it comes with tests, in its own pull request.</p>
+        <p data-lang="en"><strong>Want it enforced, not just reminded?</strong> A reminder can be ignored. To fail the compile step instead, the rule needs a <code>"check"</code>: a small function in <code>skills/dream/scripts/checks.py</code> that finds the violation in the lines a Worker adds (the four existing ones are examples). That is code, so it comes with tests, in its own pull request.</p>
       </div>
 
       <div class="subsec" id="reviewing">
@@ -565,6 +734,8 @@ like content = { … }; never someComposable { … }.</code></pre>
         <div class="stepline"><span class="num">1</span><div class="body"><p data-lang="vi">Mở link mà pass in ra.</p><p data-lang="en">Open the link the pass prints.</p></div></div>
         <div class="stepline"><span class="num">2</span><div class="body"><p data-lang="vi">Đọc từng thay đổi: nó nói gì, vì sao được đề xuất, khi nào Worker sẽ được nhắc. Chỉnh sửa một entry do người viết sẽ hiện đầu tiên, kèm phần khác biệt.</p><p data-lang="en">Read each change: what it says, why it is proposed, when a Worker will be reminded of it. An edit of an entry a person wrote is shown first, with its difference.</p></div></div>
         <div class="stepline"><span class="num">3</span><div class="body"><p data-lang="vi">Merge để chấp nhận tất cả. Muốn giữ một phần, sửa hoặc xoá file trên branch trước rồi merge. Close pull request để từ chối tất cả.</p><p data-lang="en">Merge to accept it all. To keep some of it, edit or delete files on the branch first, then merge. Close the pull request to reject it all.</p></div></div>
+        <p data-lang="vi">Với một repository pass sau một lần chạy Foreman: merge pull request của lần chạy trước, rồi mới merge cái của Dreaming. Lần chạy sau được brief bằng những gì bạn đã merge.</p>
+        <p data-lang="en">For a repository pass after a Foreman run: merge the run's own pull request first, then the Dreaming one. The next run is briefed with what you merged.</p>
         <p data-lang="vi">Close không làm mất gì: các session một pass đã đọc sẽ không bị đề xuất lại, và điều gì lặp lại sẽ được một pass sau tìm thấy lần nữa.</p>
         <p data-lang="en">Nothing is lost by closing: the sessions a pass read are not proposed again, and anything that recurs will be found again by a later pass.</p>
       </div>
@@ -586,44 +757,133 @@ like content = { … }; never someComposable { … }.</code></pre>
         <p data-lang="vi">Chỉ chủ repo sửa nó. Sửa nó để đổi điều Dreaming chú ý.</p>
         <p data-lang="en">Only the owner edits it. Change it to change what Dreaming pays attention to.</p>
       </div>
+
+      <div class="subsec" id="will-not">
+        <h3 data-lang="vi">Những gì nó không làm</h3><h3 data-lang="en">What it will not do</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th data-lang="vi">Bạn có thể nghĩ</th><th data-lang="en">You might expect</th><th data-lang="vi">Điều thực sự xảy ra</th><th data-lang="en">What actually happens</th></tr></thead>
+          <tbody>
+            <tr><td data-lang="vi">Bài học vào brief của agent ngay khi pass xong</td><td data-lang="en">Lessons appear in agents' Briefs as soon as a pass ends</td><td data-lang="vi">Không gì thay đổi cho đến khi bạn merge pull request.</td><td data-lang="en">Nothing changes until you merge the pull request.</td></tr>
+            <tr><td data-lang="vi">Một pass sửa branch của bạn</td><td data-lang="en">A pass edits your branch</td><td data-lang="vi">Nó làm việc trong worktree riêng và chỉ đổi <code>.harness/knowledge/</code> (hoặc <code>entries/</code> ở đây), trên branch <code>dream/…</code> của riêng nó.</td><td data-lang="en">It works in its own worktree and changes only <code>.harness/knowledge/</code> (or <code>entries/</code> here), on its own <code>dream/…</code> branch.</td></tr>
+            <tr><td data-lang="vi">Một quy tắc cả tháng không ai kích hoạt sẽ biến mất</td><td data-lang="en">A rule nobody triggered for a month disappears</td><td data-lang="vi">Entry không bao giờ bị cho nghỉ vì không được dùng, chỉ vì sai (<a href="#confidence">4.8</a>).</td><td data-lang="en">Entries are never retired for being unused, only for being wrong (<a href="#confidence">4.8</a>).</td></tr>
+            <tr><td data-lang="vi">Quy tắc riêng của một dự án thành quy tắc tổ chức</td><td data-lang="en">A project-specific rule becomes an organisation rule</td><td data-lang="vi">Chỉ điều qua được tier test, được viết lại không chứa đường dẫn, file, commit hay tên tính năng của repo nào.</td><td data-lang="en">Only what passes the tier test, rewritten with no repository's path, file, commit or feature name.</td></tr>
+            <tr><td data-lang="vi">Dreaming tự chạy sau khi bạn merge một Loop Branch</td><td data-lang="en">Dreaming starts by itself after you merge a Loop Branch</td><td data-lang="vi">Chưa xây. Hiện nó chạy ở cuối một lần chạy Foreman, hoặc khi bạn gõ <code>/dream</code>.</td><td data-lang="en">Not built yet. Today it runs at the end of a Foreman run, or when you type <code>/dream</code>.</td></tr>
+          </tbody>
+        </table></div>
+      </div>
     </section>
 
-    <!-- ================= 3. HOW DREAMING WORKS ================= -->
-    <section class="sec" id="how">
+    <!-- ================= 3. PRINCIPLES ================= -->
+    <section class="sec" id="principles">
       <p class="sec-kicker" data-lang="vi">Phần 3</p><p class="sec-kicker" data-lang="en">Part 3</p>
-      <h2 data-lang="vi">3. Dreaming hoạt động thế nào</h2><h2 data-lang="en">3. How Dreaming works</h2>
+      <h2 data-lang="vi">3. Các nguyên tắc phía sau</h2><h2 data-lang="en">3. The principles behind it</h2>
+      <p class="sec-sub" data-lang="vi">Năm ý tưởng gánh toàn bộ thiết kế. Từ ngữ đơn giản trước, tên thật sau.</p>
+      <p class="sec-sub" data-lang="en">Five ideas carry the whole design. Small words first, real name second.</p>
+
+      <div class="subsec" id="p-night">
+        <h3 data-lang="vi">a) Ca đêm đọc nhật ký</h3><h3 data-lang="en">a) The night shift that reads the diaries</h3>
+        <p data-lang="vi"><em>Agent không nhớ gì giữa các task. Transcript của nó nhớ tất cả. Dreaming đọc transcript sau khi làm xong, không phải trong lúc làm, và biến chúng thành vài quy tắc ngắn.</em></p>
+        <p data-lang="en"><em>An agent remembers nothing between tasks. Its transcript remembers everything. Dreaming reads the transcripts after the work, not during it, and turns them into a few short rules.</em></p>
+        <p data-lang="vi">Làm sau lần chạy, trong một pull request riêng, giữ hai việc tách biệt: lần chạy được đánh giá qua code, pass được đánh giá qua bài học, và bạn có thể nhận cái này mà không nhận cái kia.<br>→ <em>tuyển chọn ngoài luồng</em> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md" target="_blank" rel="noopener">ADR-050</a>)</p>
+        <p data-lang="en">Doing it after the run, in a separate pull request, keeps the two jobs apart: the run is judged on its code, the pass on its lessons, and you can accept one without the other.<br>→ <em>out-of-band curation</em> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md" target="_blank" rel="noopener">ADR-050</a>)</p>
+      </div>
+
+      <div class="subsec" id="p-split">
+        <h3 data-lang="vi">b) Script đếm, model phán đoán, chủ repo quyết định</h3><h3 data-lang="en">b) Scripts count, models judge, the owner decides</h3>
+        <p data-lang="vi"><em>Mọi thứ đếm được hay kiểm được là script. Mọi thứ cần phán đoán là model. Mọi thứ thay đổi điều agent được dặn là một người.</em></p>
+        <p data-lang="en"><em>Anything that can be counted or checked is a script. Anything that needs judgement is a model. Anything that changes what agents are told is a person.</em></p>
+        <p data-lang="vi">Model không bao giờ chọn session, không bao giờ ghi file, không bao giờ commit. Nó đọc digest và quyết định điều gì đáng giữ. Script kiểm tra mọi entry trước khi ghi bất kỳ entry nào, và một người merge. Mỗi phần chỉ làm việc nó đáng tin cậy.<br>→ <em>phân công lao động</em> (<a href="#roles">4.4</a>)</p>
+        <p data-lang="en">A model never selects sessions, never writes a file, never commits. It reads digests and decides what is worth keeping. A script validates every entry before any is written, and a person merges. Each part does only the job it is reliable at.<br>→ <em>the division of labour</em> (<a href="#roles">4.4</a>)</p>
+      </div>
+
+      <div class="subsec" id="p-tiers">
+        <h3 data-lang="vi">c) Hai cuốn sổ: một cho mỗi nhà, một cho cả công ty</h3><h3 data-lang="en">c) Two notebooks: one per house, one for the whole company</h3>
+        <p data-lang="vi"><em>Một bài học hoặc đúng cho một repo, hoặc đúng cho mọi repo. Không bao giờ cả hai.</em></p>
+        <p data-lang="en"><em>A lesson is either true for one repository, or true for any repository. Never both.</em></p>
+        <p data-lang="vi">Phép thử là một câu hỏi: <strong>chuyển sang app khác mà không sửa một chữ, nó còn đúng không?</strong> Nếu có, đó là Organisation Knowledge và nằm ở đây. Nếu không, đó là Repository Knowledge và nằm trong <code>.harness/knowledge/</code> của repo đó. Script từ chối một entry tổ chức có nhắc đường dẫn, dòng hay commit của một repo, nên cuốn sổ tay không thể đầy chi tiết của một dự án.<br>→ <em>tier test</em> (<a href="#org-pass">4.3</a>)</p>
+        <p data-lang="en">The test is one question: <strong>moved to another app without changing a word, is it still true?</strong> If yes, it is Organisation Knowledge and lives here. If no, it is Repository Knowledge and lives in that repository's <code>.harness/knowledge/</code>. A script refuses an organisation entry that names one repository's path, line or commit, so the handbook cannot fill up with one project's details.<br>→ <em>the tier test</em> (<a href="#org-pass">4.3</a>)</p>
+      </div>
+
+      <div class="subsec" id="p-checks">
+        <h3 data-lang="vi">d) Quy tắc có script kiểm mới là quy tắc</h3><h3 data-lang="en">d) A rule a script checks is a rule</h3>
+        <p data-lang="vi"><em>Quy tắc chỉ được dặn thì agent có thể lờ đi. Quy tắc có script kiểm thì không thể nộp khi còn vi phạm.</em></p>
+        <p data-lang="en"><em>A rule an agent is only told can be ignored. A rule a script checks cannot be handed in broken.</em></p>
+        <p data-lang="vi">Khi một bài học cứ bị vi phạm dù brief đã mang nó (<code>ignored</code>, hai lần), nó thành ứng viên cho một <strong>check</strong>: một hàm quét các dòng Worker thêm vào và làm bước compile của nó fail. Hiện có bốn: <code>trailing_lambda</code>, <code>kdoc_author</code>, <code>hardcoded_ui_string</code>, <code>string_in_every_locale</code>.<br>→ <em>learned checks</em> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-052-a-worker-is-dispatched-only-with-a-complete-brief-and-its-compile-step-runs-the-learned-checks.md" target="_blank" rel="noopener">ADR-052</a>)</p>
+        <p data-lang="en">When a lesson keeps being broken although the Brief carried it (<code>ignored</code>, twice), it becomes a candidate for a <strong>check</strong>: a function that scans the lines a Worker added and fails its compile step. Four exist today: <code>trailing_lambda</code>, <code>kdoc_author</code>, <code>hardcoded_ui_string</code>, <code>string_in_every_locale</code>.<br>→ <em>learned checks</em> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-052-a-worker-is-dispatched-only-with-a-complete-brief-and-its-compile-step-runs-the-learned-checks.md" target="_blank" rel="noopener">ADR-052</a>)</p>
+      </div>
+
+      <div class="subsec" id="p-forget">
+        <h3 data-lang="vi">e) Bị quên vì sai, không bao giờ vì im lặng</h3><h3 data-lang="en">e) Forgotten for being wrong, never for being quiet</h3>
+        <p data-lang="vi"><em>Một quy tắc về tình huống hiếm vẫn đúng khi tình huống đó quay lại.</em></p>
+        <p data-lang="en"><em>A rule about a rare situation is still right when that situation comes back.</em></p>
+        <p data-lang="vi">Mỗi pass đếm mỗi entry được dùng bao nhiêu lần và giúp được bao nhiêu lần. Một entry chỉ bị cho nghỉ khi bằng chứng cho thấy nó sai: trích dẫn của nó đã mất, commit nguồn bị revert, hoặc nó cứ thất bại ở nơi nó áp dụng. Im lặng không bao giờ là bằng chứng.<br>→ <em>độ tin cậy và quên</em> (<a href="#confidence">4.8</a>)</p>
+        <p data-lang="en">Every pass counts how often each entry was used and how often it helped. An entry is retired only when the evidence says it is wrong: its citation is gone, its source commit was reverted, or it keeps failing where it applies. Silence is never evidence.<br>→ <em>confidence and forgetting</em> (<a href="#confidence">4.8</a>)</p>
+      </div>
+
+      <div class="subsec" id="words">
+        <h3 data-lang="vi">Đổi từ</h3><h3 data-lang="en">Word swaps</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th data-lang="vi">Tôi đã nói</th><th data-lang="en">I said</th><th data-lang="vi">Tài liệu gọi là</th><th data-lang="en">The docs say</th></tr></thead>
+          <tbody>
+            <tr><td data-lang="vi">ca đêm</td><td data-lang="en">the night shift</td><td data-lang="vi">một <strong>Dreaming Pass</strong>: <code>/dream</code> (một repo) hoặc <code>/dream org</code> (tổ chức)</td><td data-lang="en">a <strong>Dreaming Pass</strong>: <code>/dream</code> (one repository) or <code>/dream org</code> (the organisation)</td></tr>
+            <tr><td data-lang="vi">một quy tắc</td><td data-lang="en">a rule</td><td data-lang="vi">một <strong>Knowledge Entry</strong>: một file markdown, header JSON và phần thân ngắn</td><td data-lang="en">a <strong>Knowledge Entry</strong>: one markdown file, JSON header plus short body</td></tr>
+            <tr><td data-lang="vi">điều xảy ra một lần</td><td data-lang="en">what happened once</td><td data-lang="vi">một <strong>Episode</strong></td><td data-lang="en">an <strong>Episode</strong></td></tr>
+            <tr><td data-lang="vi">điều mà nhiều episode cộng lại</td><td data-lang="en">what several episodes add up to</td><td data-lang="vi">một <strong>Lesson</strong>, viết thành mệnh lệnh</td><td data-lang="en">a <strong>Lesson</strong>, written as an instruction</td></tr>
+            <tr><td data-lang="vi">cách làm tốt một việc lặp lại</td><td data-lang="en">how a recurring job is done well</td><td data-lang="vi">một <strong>Solution</strong>, các bước đánh số, chỉ học từ commit đã merge</td><td data-lang="en">a <strong>Solution</strong>, numbered steps, learned only from merged commits</td></tr>
+            <tr><td data-lang="vi">cuốn sổ của một nhà</td><td data-lang="en">the notebook of one house</td><td data-lang="vi"><strong>Repository Knowledge</strong>, trong <code>.harness/knowledge/</code> của repo đó</td><td data-lang="en"><strong>Repository Knowledge</strong>, in that repository's <code>.harness/knowledge/</code></td></tr>
+            <tr><td data-lang="vi">sổ tay công ty</td><td data-lang="en">the company handbook</td><td data-lang="vi"><strong>Organisation Knowledge</strong>, trong <code>entries/</code> ở đây</td><td data-lang="en"><strong>Organisation Knowledge</strong>, in <code>entries/</code> here</td></tr>
+            <tr><td data-lang="vi">lời dặn của bạn cho ca đêm</td><td data-lang="en">your instructions to the night shift</td><td data-lang="vi"><strong>Steering File</strong>, <code>DREAMING.md</code></td><td data-lang="en">the <strong>Steering File</strong>, <code>DREAMING.md</code></td></tr>
+            <tr><td data-lang="vi">chỗ pass trước dừng đọc</td><td data-lang="en">where the last pass stopped reading</td><td data-lang="vi"><strong>Watermark</strong></td><td data-lang="en">the <strong>Watermark</strong></td></tr>
+            <tr><td data-lang="vi">quy tắc chỉ áp dụng cho vài loại app</td><td data-lang="en">a rule that only applies to some kinds of app</td><td data-lang="vi">một entry có <strong>Scope</strong></td><td data-lang="en">an entry with a <strong>Scope</strong></td></tr>
+          </tbody>
+        </table></div>
+        <p data-lang="vi">Định dạng đầy đủ: <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/schema/knowledge-entry.md" target="_blank" rel="noopener"><code>schema/knowledge-entry.md</code></a>. Thiết kế và mọi quyết định phía sau: <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md" target="_blank" rel="noopener">ADR-050</a> của Foreman và <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/proposals/2026-11-11-dreaming-plan.md" target="_blank" rel="noopener">kế hoạch Dreaming</a>.</p>
+        <p data-lang="en">Full format: <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/schema/knowledge-entry.md" target="_blank" rel="noopener"><code>schema/knowledge-entry.md</code></a>. The design and every decision behind it: Foreman's <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md" target="_blank" rel="noopener">ADR-050</a> and <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/proposals/2026-11-11-dreaming-plan.md" target="_blank" rel="noopener">the Dreaming plan</a>.</p>
+      </div>
+    </section>
+
+    <!-- ================= 4. HOW IT WORKS ================= -->
+    <section class="sec" id="how">
+      <p class="sec-kicker" data-lang="vi">Phần 4</p><p class="sec-kicker" data-lang="en">Part 4</p>
+      <h2 data-lang="vi">4. Dreaming hoạt động thế nào, chi tiết</h2><h2 data-lang="en">4. How Dreaming works, in detail</h2>
+      <p class="sec-sub" data-lang="vi">Phần 1–3 giải thích ý tưởng. Phần này là tài liệu tham chiếu kỹ thuật: bước nào chạy ở đâu, vai nào làm gì, định dạng entry, và điều gì được code ép buộc.</p>
+      <p class="sec-sub" data-lang="en">Sections 1–3 explain the idea. This section is the technical reference: which step runs where, which role does what, the entry format, and what is enforced by code.</p>
 
       <div class="subsec" id="cycle">
-        <h3 data-lang="vi">3.1 Toàn cảnh chu trình</h3><h3 data-lang="en">3.1 The cycle at a glance</h3>
-        <div class="legend">
-          <span class="flow-tag source" data-lang="vi">Nguồn</span><span class="flow-tag source" data-lang="en">Source</span>
-          <span class="flow-tag script">Script</span>
-          <span class="flow-tag model">Model</span>
-          <span class="flow-tag human" data-lang="vi">Con người</span><span class="flow-tag human" data-lang="en">Human</span>
-        </div>
-        <div class="flow">
-          <div class="flow-row"><span class="flow-tag source">Transcripts</span><div class="flow-box"><b data-lang="vi">Một lần chạy Foreman / session của bạn</b><b data-lang="en">A Foreman run / your session</b><span data-lang="vi">Transcript Claude Code trong <code>~/.claude/projects</code>.</span><span data-lang="en">Claude Code transcripts in <code>~/.claude/projects</code>.</span></div></div>
-          <div class="flow-arrow">↓ /dream</div>
-          <div class="flow-row"><span class="flow-tag script">1 · prepare</span><div class="flow-box"><b data-lang="vi">Chọn, tóm tắt, đo</b><b data-lang="en">Select, digest, measure</b><span data-lang="vi">Chọn session sau watermark, tóm mỗi cái thành digest ≤ 30 KB, đo tỉ lệ đúng lần đầu, đếm confidence, chia batch.</span><span data-lang="en">Pick sessions after the watermark, digest each to ≤ 30 KB, measure the first-attempt rate, count confidence, batch.</span></div></div>
-          <div class="flow-arrow">↓</div>
-          <div class="flow-row"><span class="flow-tag model">2 · analyse</span><div class="flow-box"><b data-lang="vi">Các analyst Sonnet, song song</b><b data-lang="en">Sonnet analysts, in parallel</b><span data-lang="vi">Mỗi batch một analyst → findings JSON.</span><span data-lang="en">One analyst per batch → findings JSON.</span></div></div>
-          <div class="flow-arrow">↓</div>
-          <div class="flow-row"><span class="flow-tag model">3 · judge</span><div class="flow-box"><b data-lang="vi">Orchestrator</b><b data-lang="en">The orchestrator</b><span data-lang="vi">Gộp, giữ, bỏ, cho nghỉ hưu; viết lý do cho từng thay đổi → <code>decisions.json</code>.</span><span data-lang="en">Merges, keeps, drops, retires; writes a reason for each change → <code>decisions.json</code>.</span></div></div>
-          <div class="flow-arrow">↓</div>
-          <div class="flow-row"><span class="flow-tag script">4 · land</span><div class="flow-box"><b data-lang="vi">Kiểm tra tất cả → ghi → commit → push → PR</b><b data-lang="en">Validate all → write → commit → push → PR</b><span data-lang="vi">Pull request <code>dream/&lt;date&gt;</code> trong repo đó.</span><span data-lang="en">Pull request <code>dream/&lt;date&gt;</code> in that repository.</span></div></div>
-          <div class="flow-arrow">↓</div>
-          <div class="flow-row"><span class="flow-tag human">merge</span><div class="flow-box"><b data-lang="vi">Chủ repo merge → <code>.harness/knowledge/</code></b><b data-lang="en">Owner merges → <code>.harness/knowledge/</code></b><span data-lang="vi">Repository Knowledge. Report giữ các ứng viên "For the organisation".</span><span data-lang="en">Repository Knowledge. The report keeps the "For the organisation" candidates.</span></div></div>
-          <div class="flow-arrow">↓ /dream org</div>
-          <div class="flow-row"><span class="flow-tag model">judge + land</span><div class="flow-box"><b data-lang="vi">Organisation pass</b><b data-lang="en">Organisation pass</b><span data-lang="vi">Kiểm tra tier, viết lại cho chung → pull request <code>dream/org-&lt;date&gt;</code> ở repo này.</span><span data-lang="en">Tier test, rewrite as generic → pull request <code>dream/org-&lt;date&gt;</code> here.</span></div></div>
-          <div class="flow-arrow">↓</div>
-          <div class="flow-row"><span class="flow-tag human">merge</span><div class="flow-box"><b data-lang="vi">Chủ repo merge → <code>entries/</code></b><b data-lang="en">Owner merges → <code>entries/</code></b><span data-lang="vi">Organisation Knowledge.</span><span data-lang="en">Organisation Knowledge.</span></div></div>
-          <div class="flow-arrow">↓</div>
-          <div class="flow-row"><span class="flow-tag source">Foreman</span><div class="flow-box"><b data-lang="vi">Lần chạy Foreman kế tiếp</b><b data-lang="en">The next Foreman run</b><span data-lang="vi">Mọi brief của Worker mang các entry áp dụng cho task; bước compile chạy check của chúng. Session của nó lại thành đầu vào cho pass sau.</span><span data-lang="en">Every Worker brief carries the entries that apply to its task; its compile step runs their checks. Its sessions become the next pass's input.</span></div></div>
-        </div>
+        <h3 data-lang="vi">4.1 Toàn cảnh chu trình</h3><h3 data-lang="en">4.1 The cycle at a glance</h3>
+        <figure class="dia reveal" aria-label="The cycle">
+          <figcaption><span data-lang="vi">Hai pass, hai lần merge, một lần chuyển giao</span><span data-lang="en">Two passes, two merges, one delivery</span></figcaption>
+          <div class="legend"><span><i class="you"></i><span data-lang="vi">Bạn</span><span data-lang="en">You</span></span><span><i class="code"></i><span data-lang="vi">Script, không có AI</span><span data-lang="en">Script, no AI</span></span><span><i class="ai"></i><span data-lang="vi">Orchestrator của Dreaming</span><span data-lang="en">Dreaming orchestrator</span></span><span><i class="wk"></i>Analyst</span><span><i class="chk"></i>Foreman</span><span><i class="k-ar"></i><span data-lang="vi">bước tiếp theo</span><span data-lang="en">next step</span></span><span><i class="k-back"></i><span data-lang="vi">quay lại</span><span data-lang="en">goes back</span></span></div>
+          <div class="flow">
+            <div class="nd ai"><div class="ttl"><span class="cn" aria-hidden="true">1</span><b data-lang="vi">Repository pass</b><b data-lang="en">Repository pass</b></div><span class="s"><code>/dream</code></span>
+              <div class="minis"><span class="mini code">prepare</span><span class="mini wk">analyse</span><span class="mini ai">judge</span><span class="mini code">land</span></div></div>
+            <span class="ar" aria-hidden="true"></span>
+            <div class="nd you"><div class="ttl"><span class="cn" aria-hidden="true">2</span><b data-lang="vi">Bạn merge</b><b data-lang="en">You merge</b></div><span class="s"><code>.harness/knowledge/</code></span></div>
+            <span class="ar" aria-hidden="true"></span>
+            <div class="nd ai"><div class="ttl"><span class="cn" aria-hidden="true">3</span><b data-lang="vi">Organisation pass</b><b data-lang="en">Organisation pass</b></div><span class="s"><code>/dream org</code></span>
+              <div class="minis"><span class="mini code">prepare</span><span class="mini ai">judge</span><span class="mini code">land</span></div></div>
+            <span class="ar" aria-hidden="true"></span>
+            <div class="nd you"><div class="ttl"><span class="cn" aria-hidden="true">4</span><b data-lang="vi">Bạn merge</b><b data-lang="en">You merge</b></div><span class="s"><code>entries/</code></span></div>
+            <span class="ar" aria-hidden="true"></span>
+            <div class="nd chk"><div class="ttl"><span class="cn" aria-hidden="true">5</span><b data-lang="vi">Lần chạy Foreman sau</b><b data-lang="en">Next Foreman run</b></div><span class="s" data-lang="vi">brief mang điều áp dụng; bước compile chạy các check</span><span class="s" data-lang="en">Briefs carry what applies; the compile step runs the checks</span></div>
+          </div>
+          <div class="back"><span class="bl" data-lang="vi">session mới</span><span class="bl" data-lang="en">new sessions</span></div>
+          <div class="dia-read">
+            <p class="dia-key"><span data-lang="vi"><b>Ý chính:</b> script mở và đóng mỗi pass; model chỉ phán đoán ở giữa; bạn merge giữa mọi giai đoạn.</span><span data-lang="en"><b>In one line:</b> Scripts open and close each pass; models only judge in the middle; you merge between every stage.</span></p>
+            <p class="dia-h" data-lang="vi">Cách đọc. Số khớp với số trên hình.</p><p class="dia-h" data-lang="en">How to read it. The numbers match the numbers in the diagram.</p>
+            <ol class="dia-notes">
+              <li><span class="cn">1</span><p data-lang="vi">Repository pass có bốn bước. Chỉ hai bước ở giữa dùng model.</p><p data-lang="en">The repository pass has four steps. Only the two in the middle use a model.</p></li>
+              <li><span class="cn">2</span><p data-lang="vi">Pull request của nó chỉ đổi <code>.harness/knowledge/</code> của repo đó.</p><p data-lang="en">Its pull request changes only that repository's <code>.harness/knowledge/</code>.</p></li>
+              <li><span class="cn">3</span><p data-lang="vi">Organisation pass không đọc transcript: nó đọc những gì bước 1 tạo ra, và chỉ nhấc lên điều qua được tier test.</p><p data-lang="en">The organisation pass reads no transcripts: it reads what step 1 produced, and lifts only what passes the tier test.</p></li>
+              <li><span class="cn">4</span><p data-lang="vi">Pull request của nó chỉ đổi <code>entries/</code> ở đây.</p><p data-lang="en">Its pull request changes only <code>entries/</code> here.</p></li>
+              <li><span class="cn">5</span><p data-lang="vi">Foreman ghim <code>main</code> của repo này ở mỗi lần khởi chạy, nên điều bạn merge ở bước 4 đến được Worker của lần chạy sau.</p><p data-lang="en">Foreman pins this repository's <code>main</code> at every launch, so what you merged in step 4 reaches the next run's Workers.</p></li>
+            </ol>
+          </div>
+        </figure>
       </div>
 
       <div class="subsec" id="repo-pass">
-        <h3 data-lang="vi">3.2 Một repository pass, từng bước</h3><h3 data-lang="en">3.2 A repository pass, step by step</h3>
+        <h3 data-lang="vi">4.2 Một repository pass, từng bước</h3><h3 data-lang="en">4.2 A repository pass, step by step</h3>
         <div class="tablewrap"><table>
           <thead><tr><th data-lang="vi">Bước</th><th data-lang="en">Step</th><th data-lang="vi">Ai</th><th data-lang="en">Who</th><th data-lang="vi">Điều xảy ra</th><th data-lang="en">What happens</th></tr></thead>
           <tbody>
@@ -651,7 +911,7 @@ like content = { … }; never someComposable { … }.</code></pre>
       </div>
 
       <div class="subsec" id="org-pass">
-        <h3 data-lang="vi">3.3 Một organisation pass, từng bước</h3><h3 data-lang="en">3.3 An organisation pass, step by step</h3>
+        <h3 data-lang="vi">4.3 Một organisation pass, từng bước</h3><h3 data-lang="en">4.3 An organisation pass, step by step</h3>
         <div class="tablewrap"><table>
           <thead><tr><th data-lang="vi">Bước</th><th data-lang="en">Step</th><th data-lang="vi">Ai</th><th data-lang="en">Who</th><th data-lang="vi">Điều xảy ra</th><th data-lang="en">What happens</th></tr></thead>
           <tbody>
@@ -671,91 +931,98 @@ like content = { … }; never someComposable { … }.</code></pre>
         </table></div>
       </div>
 
-      <div class="subsec" id="who-does-what">
-        <h3 data-lang="vi">3.4 Ai làm gì</h3><h3 data-lang="en">3.4 Who does what</h3>
-        <p data-lang="vi">Dreaming chia việc theo thế mạnh của từng phần. <strong>Cái gì đếm hoặc kiểm tra được là việc của script. Cái gì cần phán đoán là việc của model. Cái gì thay đổi điều agent được dặn là việc của con người.</strong></p>
-        <p data-lang="en">Dreaming splits the work by what each part is good at. <strong>Anything that can be counted or checked is a script. Anything that needs judgement is a model. Anything that changes what agents are told is a person.</strong></p>
+      <div class="subsec" id="roles">
+        <h3 data-lang="vi">4.4 Các vai trò</h3><h3 data-lang="en">4.4 The roles</h3>
         <div class="tablewrap"><table>
-          <thead><tr><th data-lang="vi">Phần</th><th data-lang="en">Part</th><th data-lang="vi">Làm</th><th data-lang="en">Does</th><th data-lang="vi">Không bao giờ</th><th data-lang="en">Never does</th></tr></thead>
+          <thead><tr><th data-lang="vi">Vai</th><th data-lang="en">Role</th><th data-lang="vi">Là gì</th><th data-lang="en">What it is</th><th data-lang="vi">Làm</th><th data-lang="en">Does</th><th data-lang="vi">Không bao giờ</th><th data-lang="en">Never does</th><th>Model</th></tr></thead>
           <tbody>
-            <tr><td data-lang="vi"><strong>Script</strong> (Python, thư viện chuẩn, không mạng, không model)</td><td data-lang="en"><strong>Scripts</strong> (Python, standard library, no network, no model)</td>
-              <td data-lang="vi">Chọn session, tạo digest, đo tỉ lệ đúng lần đầu, đếm confidence, kiểm tra mọi entry, ghi, commit, push, mở pull request.</td><td data-lang="en">Select sessions, digest them, measure the first-attempt rate, count confidence, validate every entry, write, commit, push, open the pull request.</td>
-              <td data-lang="vi">Phán đoán điều gì đáng giữ.</td><td data-lang="en">Judge what is worth keeping.</td></tr>
-            <tr><td data-lang="vi"><strong>Analyst</strong> (Sonnet, mỗi batch một, song song)</td><td data-lang="en"><strong>Analysts</strong> (Sonnet, one per batch, in parallel)</td>
-              <td data-lang="vi">Đọc digest và đề xuất findings, kèm ví dụ và số đếm.</td><td data-lang="en">Read digests and propose findings, with examples and counts.</td>
-              <td data-lang="vi">Ghi bất kỳ file nào ngoài findings của chính nó.</td><td data-lang="en">Write any file except their own findings.</td></tr>
-            <tr><td data-lang="vi"><strong>Orchestrator</strong> (session chạy <code>/dream</code>)</td><td data-lang="en"><strong>Orchestrator</strong> (the session running <code>/dream</code>)</td>
-              <td data-lang="vi">Gộp, phán đoán, quyết định, giải thích từng thay đổi cho người review.</td><td data-lang="en">Merge, judge, decide, explain each change for the reviewer.</td>
-              <td data-lang="vi">Sửa tay một entry hay <code>PROJECT.md</code>, hay commit thứ gì script không commit.</td><td data-lang="en">Edit an entry or <code>PROJECT.md</code> by hand, or commit anything the scripts did not.</td></tr>
-            <tr><td data-lang="vi"><strong>Chủ repo</strong></td><td data-lang="en"><strong>Owner</strong></td>
-              <td data-lang="vi">Viết Steering File; merge hoặc close mọi pull request.</td><td data-lang="en">Writes the Steering File; merges or closes every pull request.</td>
-              <td>—</td></tr>
+            <tr><td data-lang="vi"><strong>Script</strong></td><td data-lang="en"><strong>Scripts</strong></td><td data-lang="vi">Python 3, thư viện chuẩn, không mạng, không model</td><td data-lang="en">Python 3, standard library, no network, no model</td><td data-lang="vi">Chọn session, tạo digest, đo, đếm độ tin cậy, kiểm tra mọi entry, ghi, commit, push, mở pull request</td><td data-lang="en">Select sessions, digest them, measure, count confidence, validate every entry, write, commit, push, open the pull request</td><td data-lang="vi">Phán đoán điều gì đáng giữ</td><td data-lang="en">Judge what is worth keeping</td><td data-lang="vi">không</td><td data-lang="en">none</td></tr>
+            <tr><td><strong>Analyst</strong></td><td data-lang="vi">Trợ lý chỉ đọc, mỗi batch một, chạy song song</td><td data-lang="en">Read-only helper, one per batch, in parallel</td><td data-lang="vi">Đọc digest và đề xuất phát hiện, kèm ví dụ và số đếm</td><td data-lang="en">Reads digests and proposes findings, with examples and counts</td><td data-lang="vi">Ghi file nào ngoài phát hiện của chính nó</td><td data-lang="en">Write any file except its own findings</td><td><strong>Sonnet</strong></td></tr>
+            <tr><td><strong>Orchestrator</strong></td><td data-lang="vi">Session đang chạy <code>/dream</code></td><td data-lang="en">The session running <code>/dream</code></td><td data-lang="vi">Gộp, phán đoán, quyết định, giải thích từng thay đổi cho người review</td><td data-lang="en">Merges, judges, decides, explains each change for the reviewer</td><td data-lang="vi">Sửa tay entry hay <code>PROJECT.md</code>, hay commit thứ gì script không làm</td><td data-lang="en">Edit an entry or <code>PROJECT.md</code> by hand, or commit anything the scripts did not</td><td data-lang="vi">model của session</td><td data-lang="en">the session's model</td></tr>
+            <tr><td data-lang="vi"><strong>Chủ repo</strong></td><td data-lang="en"><strong>Owner</strong></td><td data-lang="vi">Bạn</td><td data-lang="en">You</td><td data-lang="vi">Viết Steering File; merge hoặc close mọi pull request</td><td data-lang="en">Writes the Steering File; merges or closes every pull request</td><td>—</td><td>—</td></tr>
           </tbody>
         </table></div>
       </div>
 
       <div class="subsec" id="entry">
-        <h3 data-lang="vi">3.5 Knowledge Entry</h3><h3 data-lang="en">3.5 The Knowledge Entry</h3>
-        <p data-lang="vi">Mọi entry có cùng hình dạng ở cả hai tier. Định dạng đầy đủ, nguồn sự thật mà Foreman đọc, là <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/schema/knowledge-entry.md" target="_blank" rel="noopener"><code>schema/knowledge-entry.md</code></a>.</p>
+        <h3 data-lang="vi">4.5 Định dạng Knowledge Entry</h3><h3 data-lang="en">4.5 The Knowledge Entry format</h3>
+        <p data-lang="vi">Mọi entry có cùng hình dạng ở cả hai tầng. Định dạng đầy đủ, nguồn sự thật mà Foreman đọc, là <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/schema/knowledge-entry.md" target="_blank" rel="noopener"><code>schema/knowledge-entry.md</code></a>.</p>
         <p data-lang="en">Every entry has the same shape in both tiers. The full format, the source of truth Foreman reads, is <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/schema/knowledge-entry.md" target="_blank" rel="noopener"><code>schema/knowledge-entry.md</code></a>.</p>
-        <pre><code>---
-{
-  "id": "kotlin-no-trailing-lambda",
-  "kind": "lesson",
-  "tier": "organisation",
-  "status": "accepted",
-  "summary": "Kotlin: pass every lambda argument by name inside the parentheses, never as a trailing lambda",
-  "when": {
-    "paths":  ["**/*.kt", "**/*.kts"],
-    "tasks":  ["write or edit Kotlin code"],
-    "errors": ["Named arguments are prohibited for non-Kotlin functions"]
-  },
-  "author": "human",
-  "check": "trailing_lambda"
-}
----
-**Never** pass a lambda after the closing parenthesis, because …; instead …</code></pre>
-        <p data-lang="vi">Các trường quan trọng nhất:</p>
-        <p data-lang="en">The fields that matter most:</p>
         <div class="tablewrap"><table>
           <thead><tr><th data-lang="vi">Trường</th><th data-lang="en">Field</th><th data-lang="vi">Tác dụng</th><th data-lang="en">What it does</th></tr></thead>
           <tbody>
+            <tr><td><code>id</code></td><td data-lang="vi">Kebab-case, duy nhất, trùng tên file, không bao giờ dùng lại.</td><td data-lang="en">Kebab-case, unique, the same as the file name, never reused.</td></tr>
             <tr><td><code>kind</code></td><td data-lang="vi"><code>episode</code>, <code>lesson</code> hoặc <code>solution</code>.</td><td data-lang="en"><code>episode</code>, <code>lesson</code> or <code>solution</code>.</td></tr>
-            <tr><td><code>tier</code></td><td data-lang="vi"><code>repository</code> hoặc <code>organisation</code>, quyết định bằng phép thử tier ở trên.</td><td data-lang="en"><code>repository</code> or <code>organisation</code>, decided by the tier test above.</td></tr>
-            <tr><td><code>status</code></td><td data-lang="vi"><code>proposed</code>, <code>accepted</code> hoặc <code>retired</code>. Chỉ entry <code>accepted</code> mới đến được agent.</td><td data-lang="en"><code>proposed</code>, <code>accepted</code> or <code>retired</code>. Only <code>accepted</code> entries reach an agent.</td></tr>
+            <tr><td><code>tier</code></td><td data-lang="vi"><code>repository</code> hoặc <code>organisation</code>, do tier test quyết định.</td><td data-lang="en"><code>repository</code> or <code>organisation</code>, decided by the tier test.</td></tr>
+            <tr><td><code>status</code></td><td data-lang="vi"><code>proposed</code>, <code>accepted</code> hoặc <code>retired</code>. Chỉ entry <code>accepted</code> đến được agent.</td><td data-lang="en"><code>proposed</code>, <code>accepted</code> or <code>retired</code>. Only <code>accepted</code> entries reach an agent.</td></tr>
             <tr><td><code>summary</code></td><td data-lang="vi">Một dòng, tối đa 200 ký tự: phần duy nhất agent thấy trước khi quyết định mở entry.</td><td data-lang="en">One line, at most 200 characters: the only part an agent sees before it decides to open the entry.</td></tr>
-            <tr><td><code>when</code></td><td data-lang="vi">Các trigger gọi nó ra: một đoạn text lỗi, một glob file, một loại task.</td><td data-lang="en">The triggers that recall it: an error text, a file glob, a kind of task.</td></tr>
-            <tr><td><code>constraint</code></td><td data-lang="vi">Chỉ cho lesson của repo: được đưa nguyên văn vào mọi brief của Worker, bất kể task.</td><td data-lang="en">Repository lessons only: carried verbatim in every Worker brief, whatever the task.</td></tr>
-            <tr><td><code>check</code></td><td data-lang="vi">Tên một script check ép lesson này trên các dòng Worker thêm vào.</td><td data-lang="en">The name of a script check that enforces the lesson on the lines a Worker adds.</td></tr>
-            <tr><td><code>evidence</code>, <code>confidence</code></td><td data-lang="vi">Gặp bao nhiêu lần và ở đâu; được dùng bao nhiêu lần và giúp được bao nhiêu.</td><td data-lang="en">How often and where it was met; how often it was used and helped.</td></tr>
-            <tr><td><code>cites</code></td><td data-lang="vi">Chỉ entry repo: tham chiếu <code>path:line</code>, được kiểm lại ở mọi pass.</td><td data-lang="en">Repository entries only: <code>path:line</code> references, verified on every pass.</td></tr>
+            <tr><td><code>when</code></td><td data-lang="vi">Các trigger gọi nó ra: <code>paths</code> (glob file), <code>tasks</code> (loại việc), <code>errors</code> (chuỗi lỗi chính xác).</td><td data-lang="en">The triggers that recall it: <code>paths</code> (file globs), <code>tasks</code> (kinds of work), <code>errors</code> (exact error text).</td></tr>
+            <tr><td><code>scope</code></td><td data-lang="vi">Chỉ tầng tổ chức, tuỳ chọn: những loại app nó đúng (<code>ads</code>, <code>imaging</code>, <code>media3</code>). Không có thì đúng mọi nơi (<a href="#scopes">4.7</a>).</td><td data-lang="en">Organisation only, optional: the kinds of app it holds in (<code>ads</code>, <code>imaging</code>, <code>media3</code>). Absent, it holds everywhere (<a href="#scopes">4.7</a>).</td></tr>
+            <tr><td><code>constraint</code></td><td data-lang="vi">Chỉ tầng repo: được mang nguyên văn trong mọi brief của Worker, bất kể task.</td><td data-lang="en">Repository only: carried verbatim in every Worker Brief, whatever the task.</td></tr>
+            <tr><td><code>check</code></td><td data-lang="vi">Tên một script check ép bài học trên các dòng Worker thêm vào.</td><td data-lang="en">The name of a script check that enforces the lesson on the lines a Worker adds.</td></tr>
+            <tr><td><code>evidence</code>, <code>confidence</code></td><td data-lang="vi">Gặp bao nhiêu lần và ở đâu; được dùng và giúp được bao nhiêu lần.</td><td data-lang="en">How often and where it was met; how often it was used and helped.</td></tr>
+            <tr><td><code>cites</code></td><td data-lang="vi">Chỉ tầng repo: tham chiếu <code>path:line</code>, được kiểm lại mỗi pass.</td><td data-lang="en">Repository only: <code>path:line</code> references, verified on every pass.</td></tr>
+            <tr><td><code>author</code></td><td data-lang="vi"><code>human</code> cho entry do người viết; Dreaming hiện chỉnh sửa trên các entry này đầu tiên, kèm phần khác biệt.</td><td data-lang="en"><code>human</code> for an entry a person wrote; Dreaming shows edits to these first, with their difference.</td></tr>
           </tbody>
         </table></div>
-        <p data-lang="vi">Phần thân luôn ngắn (tối đa 4 KB, nhắm dưới 2 KB). Một lesson đọc là "<strong>Never</strong> X, because Y; instead Z." Một episode là một câu chuyện ngắn. Một solution là các bước đánh số, gọi tên các file chúng đụng tới.</p>
-        <p data-lang="en">A body stays short (at most 4 KB, aim for under 2 KB). A lesson reads "<strong>Never</strong> X, because Y; instead Z." An episode is a short story. A solution is numbered steps naming the files they touch.</p>
+        <p data-lang="vi"><strong>Phần thân</strong> giữ ngắn: tối đa 4 KB, nên dưới 2 KB. Lesson viết "<strong>Never</strong> X, because Y; instead Z." Episode là một câu chuyện ngắn: task, điều đã thử, điều thất bại, điều sửa được. Solution là các bước đánh số, nêu tên file chúng chạm vào.</p>
+        <p data-lang="en"><strong>The body</strong> stays short: at most 4 KB, aim for under 2 KB. A Lesson reads "<strong>Never</strong> X, because Y; instead Z." An Episode is a short story: the task, what was tried, what failed, what fixed it. A Solution is numbered steps naming the files they touch.</p>
       </div>
 
       <div class="subsec" id="reaches-worker">
-        <h3 data-lang="vi">3.6 Knowledge đến Worker như thế nào</h3><h3 data-lang="en">3.6 How Knowledge reaches a Worker</h3>
-        <p data-lang="vi">Foreman không bao giờ tự đọc định dạng entry. Nó gọi bốn lệnh của <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/skills/dream/scripts/knowledge.py" target="_blank" rel="noopener"><code>knowledge.py</code></a>, nên định dạng có thể đổi mà Foreman không phải đổi (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-051-foreman-reaches-knowledge-only-through-foreman-knowledges-three-command-port.md" target="_blank" rel="noopener">ADR-051</a>):</p>
-        <p data-lang="en">Foreman never reads the entry format itself. It calls four commands of <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/skills/dream/scripts/knowledge.py" target="_blank" rel="noopener"><code>knowledge.py</code></a>, so the format can change without Foreman changing (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-051-foreman-reaches-knowledge-only-through-foreman-knowledges-three-command-port.md" target="_blank" rel="noopener">ADR-051</a>):</p>
+        <h3 data-lang="vi">4.6 Knowledge đến Worker như thế nào</h3><h3 data-lang="en">4.6 How Knowledge reaches a Worker</h3>
+        <figure class="dia reveal" aria-label="How Knowledge reaches a Worker">
+          <figcaption><span data-lang="vi">Từ một commit được ghim đến một Worker không thể nộp code vi phạm quy tắc</span><span data-lang="en">From a pinned commit to a Worker that cannot hand in a broken rule</span></figcaption>
+          <div class="legend"><span><i class="code"></i><span data-lang="vi">Script</span><span data-lang="en">Script</span></span><span><i class="chk"></i>Foreman</span><span><i class="wk"></i>Worker</span></div>
+          <ol class="track">
+            <li><span class="tn">1</span><div class="nd chk"><b data-lang="vi"><code>/foreman</code> khởi chạy</b><b data-lang="en"><code>/foreman</code> launches</b><span class="s" data-lang="vi">ghim <code>main</code> của repo này vào <code>.harness/org/</code>, ghi file <code>SCOPES</code></span><span class="s" data-lang="en">pins this repository's <code>main</code> into <code>.harness/org/</code>, writes <code>SCOPES</code></span></div></li>
+            <li><span class="tn">2</span><div class="nd code"><b data-lang="vi">Orchestrator hỏi <code>knowledge.py</code></b><b data-lang="en">The Orchestrator asks <code>knowledge.py</code></b><span class="s" data-lang="vi"><code>constraints</code>: mọi Constraint nguyên văn · <code>recall</code>: tối đa 8 entry khớp task</span><span class="s" data-lang="en"><code>constraints</code>: every Constraint, verbatim · <code>recall</code>: up to 8 entries matching the task</span></div></li>
+            <li><span class="tn">3</span><div class="nd chk"><b data-lang="vi">Brief = task + Constraint + entry gọi ra</b><b data-lang="en">Brief = task + Constraints + recalled entries</b><span class="s" data-lang="vi">một hook từ chối khởi động Worker nếu brief thiếu entry được gọi ra</span><span class="s" data-lang="en">a hook refuses to start a Worker whose Brief lacks its recalled entries</span></div></li>
+            <li><span class="tn">4</span><div class="nd wk"><b data-lang="vi">Worker viết code, rồi compile</b><b data-lang="en">The Worker writes, then compiles</b><span class="s" data-lang="vi">bước compile chạy <code>knowledge.py check</code> trên các dòng nó thêm</span><span class="s" data-lang="en">its compile step runs <code>knowledge.py check</code> on the lines it added</span></div></li>
+            <li><span class="tn">5</span><div class="nd code"><b data-lang="vi">Nộp sạch</b><b data-lang="en">Clean hand-in</b><span class="s" data-lang="vi">check còn fail thì bị trả lại để sửa, tối đa ba lần</span><span class="s" data-lang="en">a check still failing sends it back to fix the lines, at most three times</span></div></li>
+          </ol>
+          <div class="dia-read">
+            <p class="dia-key"><span data-lang="vi"><b>Ý chính:</b> Foreman không bao giờ tự đọc file entry; nó hỏi <code>knowledge.py</code> bốn câu, nên định dạng có thể đổi mà Foreman không phải đổi.</span><span data-lang="en"><b>In one line:</b> Foreman never reads an entry file itself; it asks <code>knowledge.py</code> four questions, so the format can change without Foreman changing.</span></p>
+            <p class="dia-h" data-lang="vi">Cách đọc.</p><p class="dia-h" data-lang="en">How to read it.</p>
+            <ol class="dia-notes">
+              <li><span class="cn dot"></span><p data-lang="vi">Đọc từ trên xuống, theo thời gian. Bước 1 xảy ra một lần mỗi lần khởi chạy; bước 2–5 xảy ra cho mỗi Worker.</p><p data-lang="en">Read top down, in time order. Step 1 happens once per launch; steps 2–5 happen for every Worker.</p></li>
+              <li><span class="cn dot"></span><p data-lang="vi">Hook ở bước 3: <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-052-a-worker-is-dispatched-only-with-a-complete-brief-and-its-compile-step-runs-the-learned-checks.md" target="_blank" rel="noopener">ADR-052</a>. Nộp sạch ở bước 5: <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-055-a-worker-does-not-hand-in-lines-that-break-a-learned-rule.md" target="_blank" rel="noopener">ADR-055</a>.</p><p data-lang="en">The hook in step 3: <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-052-a-worker-is-dispatched-only-with-a-complete-brief-and-its-compile-step-runs-the-learned-checks.md" target="_blank" rel="noopener">ADR-052</a>. The clean hand-in in step 5: <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-055-a-worker-does-not-hand-in-lines-that-break-a-learned-rule.md" target="_blank" rel="noopener">ADR-055</a>.</p></li>
+            </ol>
+          </div>
+        </figure>
+        <p data-lang="vi">Bốn lệnh (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-051-foreman-reaches-knowledge-only-through-foreman-knowledges-three-command-port.md" target="_blank" rel="noopener">ADR-051</a>):</p>
+        <p data-lang="en">The four commands (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-051-foreman-reaches-knowledge-only-through-foreman-knowledges-three-command-port.md" target="_blank" rel="noopener">ADR-051</a>):</p>
         <div class="tablewrap"><table>
-          <thead><tr><th data-lang="vi">Lệnh</th><th data-lang="en">Command</th><th data-lang="vi">Dùng cho</th><th data-lang="en">Used for</th></tr></thead>
+          <thead><tr><th data-lang="vi">Lệnh</th><th data-lang="en">Command</th><th data-lang="vi">Dùng để</th><th data-lang="en">Used for</th></tr></thead>
           <tbody>
-            <tr><td><code>constraints</code></td><td data-lang="vi">Mọi Constraint của repo, nguyên văn và đúng thứ tự: khối mà mọi brief của Worker mang theo.</td><td data-lang="en">Every repository Constraint, verbatim and in order: the block every Worker brief carries.</td></tr>
-            <tr><td><code>recall</code></td><td data-lang="vi">Dòng summary của từng entry áp dụng cho một task: file của task khớp <code>when.paths</code>, hoặc lỗi của nó chứa một text trong <code>when.errors</code>. Repo và tổ chức, tốt nhất trước, tối đa 8.</td><td data-lang="en">The summary line of each entry that applies to a task: its files match <code>when.paths</code>, or its error contains a <code>when.errors</code> text. Repository and organisation, best first, at most 8.</td></tr>
-            <tr><td><code>add</code></td><td data-lang="vi">Lưu một entry engine nháp trong lúc chạy (chỉ tier repo), đã kiểm tra trước.</td><td data-lang="en">Files an entry the engine drafted during a run (repository tier only), validated first.</td></tr>
-            <tr><td><code>check</code></td><td data-lang="vi">Chạy check của mọi entry có <code>when.paths</code> khớp file đã đổi, chỉ trên các dòng được thêm. Bước compile của Worker chạy nó, nên một quy tắc đã học sẽ fail trước khi review.</td><td data-lang="en">Runs the check of every entry whose <code>when.paths</code> match a changed file, on the added lines only. The Worker's compile step runs it, so a learned rule fails before review.</td></tr>
+            <tr><td><code>constraints</code></td><td data-lang="vi">Mọi Constraint của repo, nguyên văn và đúng thứ tự: khối mà mọi brief của Worker mang theo.</td><td data-lang="en">Every repository Constraint, verbatim and in order: the block every Worker Brief carries.</td></tr>
+            <tr><td><code>recall</code></td><td data-lang="vi">Dòng tóm tắt của mỗi entry áp dụng cho một task: file của nó khớp <code>when.paths</code>, hoặc lỗi của nó chứa chuỗi <code>when.errors</code>. Cả repo và tổ chức, tốt nhất trước, tối đa 8.</td><td data-lang="en">The summary line of each entry that applies to a task: its files match <code>when.paths</code>, or its error contains a <code>when.errors</code> text. Repository and organisation, best first, at most 8.</td></tr>
+            <tr><td><code>add</code></td><td data-lang="vi">Lưu một entry engine soạn trong lúc chạy (chỉ tầng repo), sau khi kiểm tra.</td><td data-lang="en">Files an entry the engine drafted during a run (repository tier only), validated first.</td></tr>
+            <tr><td><code>check</code></td><td data-lang="vi">Chạy check của mọi entry có <code>when.paths</code> khớp một file đã đổi, chỉ trên các dòng được thêm.</td><td data-lang="en">Runs the check of every entry whose <code>when.paths</code> match a changed file, on the added lines only.</td></tr>
           </tbody>
         </table></div>
-        <p data-lang="vi">Khi khởi động, Foreman ghim một commit của <code>main</code> repo này vào <code>.harness/org/</code> của repo dùng nó, nên mỗi lần chạy đọc một phiên bản cố định của Organisation Knowledge. Một hook từ chối khởi động Worker nếu brief thiếu Constraint hoặc các entry đã recall (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-052-a-worker-is-dispatched-only-with-a-complete-brief-and-its-compile-step-runs-the-learned-checks.md" target="_blank" rel="noopener">ADR-052</a>).</p>
-        <p data-lang="en">At launch, Foreman pins one commit of this repository's <code>main</code> into the consumer's <code>.harness/org/</code>, so every run reads one fixed version of the Organisation Knowledge. A hook refuses to start a Worker whose brief lacks its Constraints or its recalled entries (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-052-a-worker-is-dispatched-only-with-a-complete-brief-and-its-compile-step-runs-the-learned-checks.md" target="_blank" rel="noopener">ADR-052</a>).</p>
-        <p data-lang="vi">Hiện có bốn check: <code>trailing_lambda</code>, <code>kdoc_author</code>, <code>hardcoded_ui_string</code>, <code>string_in_every_locale</code>. Một lesson cứ bị vi phạm (<code>ignored</code> hai lần) là ứng viên cho một check mới: <em>quy tắc được script ép là quy tắc; quy tắc chỉ sống trong prompt là mong ước.</em></p>
-        <p data-lang="en">Four checks exist today: <code>trailing_lambda</code>, <code>kdoc_author</code>, <code>hardcoded_ui_string</code>, <code>string_in_every_locale</code>. A lesson that keeps being broken (<code>ignored</code> twice) is a candidate for a new one: <em>a rule enforced by a script is a rule; a rule living only in a prompt is a wish.</em></p>
+      </div>
+
+      <div class="subsec" id="scopes">
+        <h3 data-lang="vi">4.7 Scope: quy tắc chỉ đúng ở một số app</h3><h3 data-lang="en">4.7 Scopes: rules that hold only in some apps</h3>
+        <p data-lang="vi">Có tri thức tổ chức đúng ở mọi app có một bộ phận nào đó, và vô nghĩa ở chỗ khác: badge "Ad" trên nội dung khoá bằng rewarded cần có rewarded ads; bài học Media3 cần Media3. Một glob file không nói được điều đó, nên khi chưa có scope, các entry ấy hiện ra cả ở app không có ads và không có Media3.</p>
+        <p data-lang="en">Some organisation knowledge is true in every app that has a certain part, and meaningless elsewhere: an "Ad" badge on rewarded-locked content needs rewarded ads; a Media3 lesson needs Media3. A file glob cannot say that, so without scopes those entries came back in apps with no ads and no Media3.</p>
+        <ul data-lang="vi">
+          <li>Một entry tổ chức có <code>scope</code> chỉ đến repo đã khai báo ít nhất một scope trong đó. Entry không có scope đến mọi repo.</li>
+          <li>Repo khai báo scope trong <code>~/.foreman/config.json</code> của chủ repo: <code>"scopes": {"&lt;repository root&gt;": ["ads"]}</code>. <code>/foreman</code> ghi chúng vào <code>.harness/org/SCOPES</code> khi khởi chạy; <code>recall</code> và <code>check</code> đọc file đó.</li>
+          <li>Repo không khai báo gì chỉ nhận entry không có scope (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-058-an-organisation-entry-may-name-the-kinds-of-app-it-holds-in.md" target="_blank" rel="noopener">ADR-058</a>).</li>
+          <li>Chỉ đặt scope khi quy tắc nói về một bộ phận mà vài app không có. Quy tắc về cách viết Kotlin, test hay viết tài liệu đúng mọi nơi và không có scope. Dùng lại scope đã có trước khi tạo cái mới.</li>
+        </ul>
+        <ul data-lang="en">
+          <li>An organisation entry with a <code>scope</code> reaches only a repository that declared at least one of those scopes. An entry without one reaches every repository.</li>
+          <li>A repository declares its scopes in the owner's <code>~/.foreman/config.json</code>: <code>"scopes": {"&lt;repository root&gt;": ["ads"]}</code>. <code>/foreman</code> writes them to <code>.harness/org/SCOPES</code> at launch; <code>recall</code> and <code>check</code> read that file.</li>
+          <li>A repository that declared nothing gets only unscoped entries (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-058-an-organisation-entry-may-name-the-kinds-of-app-it-holds-in.md" target="_blank" rel="noopener">ADR-058</a>).</li>
+          <li>Give a scope only when the rule is about a part some apps lack. A rule about how to write Kotlin, test or document holds everywhere and has none. Reuse a scope already in use before inventing one.</li>
+        </ul>
       </div>
 
       <div class="subsec" id="confidence">
-        <h3 data-lang="vi">3.7 Độ tin cậy và quên</h3><h3 data-lang="en">3.7 Confidence and forgetting</h3>
+        <h3 data-lang="vi">4.8 Độ tin cậy và quên</h3><h3 data-lang="en">4.8 Confidence and forgetting</h3>
         <p data-lang="vi"><code>confidence.py</code> đếm, ở mọi pass, cho mọi entry đã accept:</p>
         <p data-lang="en"><code>confidence.py</code> counts, on every pass, for every accepted entry:</p>
         <ul data-lang="vi">
@@ -773,7 +1040,7 @@ like content = { … }; never someComposable { … }.</code></pre>
       </div>
 
       <div class="subsec" id="metric">
-        <h3 data-lang="vi">3.8 Chỉ số duy nhất: tỉ lệ đúng lần đầu</h3><h3 data-lang="en">3.8 The one metric: first-attempt rate</h3>
+        <h3 data-lang="vi">4.9 Chỉ số duy nhất: tỉ lệ đúng lần đầu</h3><h3 data-lang="en">4.9 The one metric: first-attempt rate</h3>
         <p data-lang="vi"><code>metrics.py</code> đọc các digest và đếm, theo từng task của Foreman (T-001, T-002…), xem có Worker nào được dispatch cho nó là lần thử thứ hai không. Task và lần thử lấy từ header của brief (<code># WORKER BRIEF - T-003 (attempt 2 of 3)</code>), nếu không có thì từ tên của Worker.</p>
         <p data-lang="en"><code>metrics.py</code> reads the digests and counts, per Foreman task (T-001, T-002…), whether any Worker dispatched for it was a second try. The task and the attempt come from the Worker's brief header (<code># WORKER BRIEF - T-003 (attempt 2 of 3)</code>), falling back to the Worker's name.</p>
         <pre><code>first-attempt rate = tasks accepted on their first attempt / all tasks</code></pre>
@@ -782,56 +1049,70 @@ like content = { … }; never someComposable { … }.</code></pre>
       </div>
 
       <div class="subsec" id="safety">
-        <h3 data-lang="vi">3.9 Các cam kết an toàn</h3><h3 data-lang="en">3.9 Safety guarantees</h3>
-        <ul data-lang="vi">
-          <li><strong>Một người merge mọi thay đổi.</strong> Không pass nào ghi vào branch mặc định hay vào <code>main</code> ở đây.</li>
-          <li><strong>Pass không bao giờ đụng vào checkout của bạn.</strong> Nó làm việc trong worktree riêng.</li>
-          <li><strong>Tất cả hoặc không gì cả.</strong> Mọi entry được kiểm tra trước khi ghi bất kỳ cái nào. Một entry không hợp lệ thì không ghi gì; lý do được in ra.</li>
-          <li><strong>Chỉ việc đã merge mới dạy được Solution.</strong> Một Solution cần một commit trên branch mặc định.</li>
-          <li><strong>Tier tổ chức luôn chung chung.</strong> <code>entry.py</code> từ chối entry tổ chức nhắc đến source path, <code>file:line</code> hay commit của một repo.</li>
-          <li><strong>Chạy headless vẫn an toàn.</strong> Khi Foreman chạy <code>/dream</code> ở cuối lần chạy, không có ai để hỏi: pass không bao giờ chờ câu trả lời, và một lần từ chối kết thúc pass với lý do là dòng cuối cùng.</li>
-        </ul>
-        <ul data-lang="en">
-          <li><strong>A person merges every change.</strong> No pass writes to a default branch or to <code>main</code> here.</li>
-          <li><strong>A pass never touches your checkout.</strong> It works in a worktree of its own.</li>
-          <li><strong>All or nothing.</strong> Every entry is validated before any is written. One invalid entry, and nothing is written; the reason is printed.</li>
-          <li><strong>Only merged work teaches a Solution.</strong> A Solution needs a commit on the default branch.</li>
-          <li><strong>The organisation tier stays generic.</strong> <code>entry.py</code> refuses an organisation entry that names a repository's source path, <code>file:line</code> or commit.</li>
-          <li><strong>Headless is safe.</strong> When Foreman runs <code>/dream</code> at the end of a run, there is nobody to ask: a pass never waits for an answer, and a refusal ends it with the reason as its last line.</li>
-        </ul>
+        <h3 data-lang="vi">4.10 Các cam kết an toàn</h3><h3 data-lang="en">4.10 Safety guarantees</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th data-lang="vi">Cam kết</th><th data-lang="en">Guarantee</th><th data-lang="vi">Được ép bởi</th><th data-lang="en">Enforced by</th></tr></thead>
+          <tbody>
+            <tr><td data-lang="vi"><strong>Một người merge mọi thay đổi.</strong> Không pass nào ghi vào branch mặc định, hay vào <code>main</code> ở đây.</td><td data-lang="en"><strong>A person merges every change.</strong> No pass writes to a default branch, or to <code>main</code> here.</td><td><code>dream.py land</code>, <code>dream_org.py land</code></td></tr>
+            <tr><td data-lang="vi"><strong>Pass không bao giờ đụng checkout của bạn.</strong> Nó làm việc trong worktree riêng.</td><td data-lang="en"><strong>A pass never touches your checkout.</strong> It works in a worktree of its own.</td><td><code>dream.py prepare</code></td></tr>
+            <tr><td data-lang="vi"><strong>Tất cả hoặc không gì.</strong> Mọi entry được kiểm tra trước khi ghi bất kỳ entry nào; một entry sai là không gì được ghi, và lý do được in ra.</td><td data-lang="en"><strong>All or nothing.</strong> Every entry is validated before any is written; one invalid entry and nothing is written, with the reason printed.</td><td><code>apply.py</code>, <code>entry.py</code></td></tr>
+            <tr><td data-lang="vi"><strong>Chỉ việc đã merge mới dạy được một Solution.</strong> Solution cần một commit trên branch mặc định.</td><td data-lang="en"><strong>Only merged work teaches a Solution.</strong> A Solution needs a commit on the default branch.</td><td><code>entry.py</code></td></tr>
+            <tr><td data-lang="vi"><strong>Tầng tổ chức luôn chung.</strong> Entry tổ chức nhắc đường dẫn nguồn, <code>file:line</code> hay commit của một repo bị từ chối.</td><td data-lang="en"><strong>The organisation tier stays generic.</strong> An organisation entry that names a repository's source path, <code>file:line</code> or commit is refused.</td><td><code>entry.py</code></td></tr>
+            <tr><td data-lang="vi"><strong>Chạy headless vẫn an toàn.</strong> Khi Foreman chạy <code>/dream</code> ở cuối lần chạy, không ai ở đó để trả lời: pass không bao giờ chờ, và một lần từ chối kết thúc nó với lý do ở dòng cuối.</td><td data-lang="en"><strong>Headless is safe.</strong> When Foreman runs <code>/dream</code> at the end of a run, nobody is there to answer: a pass never waits, and a refusal ends it with the reason as its last line.</td><td><code>skills/dream/SKILL.md</code></td></tr>
+          </tbody>
+        </table></div>
       </div>
     </section>
 
-    <!-- ================= 4. WHAT'S IN THIS REPO ================= -->
+    <!-- ================= THIS REPOSITORY ================= -->
     <section class="sec" id="contents">
-      <p class="sec-kicker" data-lang="vi">Phần 4</p><p class="sec-kicker" data-lang="en">Part 4</p>
-      <h2 data-lang="vi">4. Nội dung repo</h2><h2 data-lang="en">4. What's in this repository</h2>
-      <pre class="treeblock"><code>README.md                     this page (source of truth)
-docs/index.html               the same content as a bilingual web page
-DREAMING.md                   the Steering File: what Dreaming cares about and ignores (owner-only)
-schema/knowledge-entry.md     the Knowledge Entry format, the source of truth Foreman reads
-entries/&lt;area&gt;/&lt;id&gt;.md        Organisation Knowledge, one entry per file
-dreaming/&lt;date&gt;.md            reports of /dream org passes (a repository's reports stay in that repository)
-skills/dream/SKILL.md         the /dream skill: the orchestrator's instructions
-skills/dream/prompts/         the session-analyst and orchestrator prompts
-skills/dream/scripts/         Python 3, standard library only, no network, no model
-skills/dream/tests/           pytest; fixtures are real transcript lines copied verbatim</code></pre>
-      <p data-lang="vi"><strong>Organisation Knowledge hiện tại:</strong> 72 entry trong 12 nhóm. Lớn nhất là <code>testing</code> (21), <code>architecture</code> (14), <code>ui</code> (8), <code>code-style</code> (7) và <code>build</code>, <code>docs</code> (mỗi nhóm 5); còn lại là <code>tooling</code>, <code>imaging</code>, <code>media</code>, <code>device</code>, <code>git</code>, <code>workflow</code>.</p>
-      <p data-lang="en"><strong>Organisation Knowledge today:</strong> 72 entries in 12 areas. The largest are <code>testing</code> (21), <code>architecture</code> (14), <code>ui</code> (8), <code>code-style</code> (7) and <code>build</code>, <code>docs</code> (5 each); the rest are <code>tooling</code>, <code>imaging</code>, <code>media</code>, <code>device</code>, <code>git</code>, <code>workflow</code>.</p>
-      <p data-lang="vi"><strong>Script</strong> (chạy từng cái bằng <code>python -I &lt;script&gt; …</code>):</p>
-      <p data-lang="en"><strong>Scripts</strong> (run each as <code>python -I &lt;script&gt; …</code>):</p>
+      <p class="sec-kicker" data-lang="vi">Repo này</p><p class="sec-kicker" data-lang="en">This repository</p>
+      <h2 data-lang="vi">Trong repo có gì</h2><h2 data-lang="en">What's in this repo</h2>
+      <pre class="treeblock"><code>Foreman-Knowledge/
+├── README.md                      this page (source of truth)
+├── docs/index.html                the same content as a bilingual web page (GitHub Pages)
+├── DREAMING.md                    the Steering File (owner only)
+├── schema/knowledge-entry.md      the Knowledge Entry format Foreman reads
+│
+├── entries/&lt;area&gt;/&lt;id&gt;.md         ← ORGANISATION KNOWLEDGE — one entry per file
+├── dreaming/&lt;date&gt;.md             reports of /dream org passes
+│
+└── skills/dream/                  ← THE SKILL — what your user skills link to
+    ├── SKILL.md                   the orchestrator's instructions
+    ├── prompts/                   the session-analyst and orchestrator prompts
+    ├── scripts/                   Python 3, standard library only, no network, no model
+    └── tests/                     pytest; fixtures are real transcript lines</code></pre>
+      <p data-lang="vi"><strong>Organisation Knowledge hiện nay:</strong> 92 entry trong 13 nhóm.</p>
+      <p data-lang="en"><strong>Organisation Knowledge today:</strong> 92 entries in 13 areas.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th data-lang="vi">Nhóm</th><th data-lang="en">Area</th><th data-lang="vi">Số entry</th><th data-lang="en">Entries</th></tr></thead>
+        <tbody>
+          <tr><td><code>testing</code></td><td>26</td></tr>
+          <tr><td><code>architecture</code></td><td>18</td></tr>
+          <tr><td><code>ui</code></td><td>13</td></tr>
+          <tr><td><code>code-style</code></td><td>8</td></tr>
+          <tr><td><code>imaging</code></td><td>6</td></tr>
+          <tr><td><code>build</code>, <code>docs</code></td><td data-lang="vi">mỗi nhóm 5</td><td data-lang="en">5 each</td></tr>
+          <tr><td><code>tooling</code></td><td>4</td></tr>
+          <tr><td><code>media</code>, <code>formatting</code></td><td data-lang="vi">mỗi nhóm 2</td><td data-lang="en">2 each</td></tr>
+          <tr><td><code>workflow</code>, <code>git</code>, <code>device</code></td><td data-lang="vi">mỗi nhóm 1</td><td data-lang="en">1 each</td></tr>
+        </tbody>
+      </table></div>
+      <h3 data-lang="vi">Các script</h3><h3 data-lang="en">The scripts</h3>
+      <p data-lang="vi">Chạy mỗi script bằng <code>python -I skills/dream/scripts/&lt;script&gt; …</code>.</p>
+      <p data-lang="en">Run each as <code>python -I skills/dream/scripts/&lt;script&gt; …</code>.</p>
       <div class="tablewrap"><table>
         <thead><tr><th>Script</th><th data-lang="vi">Làm gì</th><th data-lang="en">Does</th></tr></thead>
         <tbody>
-          <tr><td><code>dream.py prepare &lt;repo&gt;</code> / <code>land &lt;workdir&gt;</code></td><td data-lang="vi">Hai bước script của một repository pass (§3.2).</td><td data-lang="en">The two script steps of a repository pass (§3.2).</td></tr>
-          <tr><td><code>dream_org.py prepare</code> / <code>land &lt;workdir&gt;</code></td><td data-lang="vi">Hai bước script của một organisation pass (§3.3).</td><td data-lang="en">The two script steps of an organisation pass (§3.3).</td></tr>
+          <tr><td><code>dream.py prepare &lt;repo&gt;</code> / <code>land &lt;workdir&gt;</code></td><td data-lang="vi">Hai bước script của một repository pass (§4.2).</td><td data-lang="en">The two script steps of a repository pass (§4.2).</td></tr>
+          <tr><td><code>dream_org.py prepare</code> / <code>land &lt;workdir&gt;</code></td><td data-lang="vi">Hai bước script của một organisation pass (§4.3).</td><td data-lang="en">The two script steps of an organisation pass (§4.3).</td></tr>
           <tr><td><code>digest.py &lt;repo&gt; &lt;out&gt; [--days N] [--limit N]</code></td><td data-lang="vi">Mỗi session một digest JSON ≤ 30 KB (kể cả worktree), cộng <code>index.json</code> chứa watermark.</td><td data-lang="en">One ≤ 30 KB JSON digest per session (worktrees included), plus <code>index.json</code> with the watermark.</td></tr>
           <tr><td><code>metrics.py &lt;digest_dir&gt;</code></td><td data-lang="vi">Tỉ lệ đúng lần đầu.</td><td data-lang="en">The first-attempt rate.</td></tr>
           <tr><td><code>confidence.py &lt;knowledge_dir&gt; &lt;digest_dir&gt;</code></td><td data-lang="vi">Used / helped cho từng entry; ứng viên nghỉ hưu.</td><td data-lang="en">Used / helped per entry; retire candidates.</td></tr>
           <tr><td><code>apply.py &lt;knowledge_dir&gt; &lt;decisions.json&gt;</code></td><td data-lang="vi">Áp các quyết định của pass: cách duy nhất một pass ghi.</td><td data-lang="en">Applies a pass's decisions: the only way a pass writes.</td></tr>
           <tr><td><code>pr_body.py</code></td><td data-lang="vi">Tiêu đề và nội dung pull request (tiếng Anh hoặc tiếng Việt).</td><td data-lang="en">The pull request's title and body (English or Vietnamese).</td></tr>
           <tr><td><code>entry.py validate &lt;dir&gt;</code></td><td data-lang="vi">Kiểm tra mọi entry trong một thư mục; exit 1 nếu có lỗi. Mọi lần ghi đi qua <code>entry.write</code>.</td><td data-lang="en">Validates every entry under a folder; exit 1 on any error. Every write goes through <code>entry.write</code>.</td></tr>
-          <tr><td><code>knowledge.py constraints / recall / add / check</code></td><td data-lang="vi">Cổng mà Foreman dùng (§3.6).</td><td data-lang="en">The port Foreman uses (§3.6).</td></tr>
+          <tr><td><code>knowledge.py constraints / recall / add / check</code></td><td data-lang="vi">Cổng mà Foreman dùng (§4.6).</td><td data-lang="en">The port Foreman uses (§4.6).</td></tr>
           <tr><td><code>match.py</code>, <code>checks.py</code></td><td data-lang="vi">Recall theo trigger; các check theo dòng đứng sau <code>knowledge.py check</code>.</td><td data-lang="en">Recall by trigger; the line checks behind <code>knowledge.py check</code>.</td></tr>
           <tr><td><code>project.py generate &lt;knowledge_dir&gt;</code></td><td data-lang="vi">Tạo lại <code>PROJECT.md</code> của repo dùng Foreman từ các entry. Không bao giờ sửa tay <code>PROJECT.md</code>.</td><td data-lang="en">Rebuilds a consumer's <code>PROJECT.md</code> from its entries. Never edit <code>PROJECT.md</code> by hand.</td></tr>
           <tr><td><code>project.py compare &lt;old&gt; &lt;new&gt;</code></td><td data-lang="vi">Cùng Constraint, cùng thứ tự?</td><td data-lang="en">Same Constraints, same order?</td></tr>
@@ -840,14 +1121,30 @@ skills/dream/tests/           pytest; fixtures are real transcript lines copied 
       </table></div>
     </section>
 
-    <!-- ================= 5. WORKING ON THIS REPO ================= -->
+    <section class="sec" id="deps">
+      <p class="sec-kicker" data-lang="vi">Repo này</p><p class="sec-kicker" data-lang="en">This repository</p>
+      <h2 data-lang="vi">Foreman-Knowledge phụ thuộc vào gì</h2><h2 data-lang="en">What Foreman-Knowledge depends on</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th data-lang="vi">Công cụ</th><th data-lang="en">Tool</th><th data-lang="vi">Vì sao</th><th data-lang="en">Why</th><th data-lang="vi">Cần không</th><th data-lang="en">Needed</th><th data-lang="vi">Nguồn</th><th data-lang="en">Source</th></tr></thead>
+        <tbody>
+          <tr><td>Python 3</td><td data-lang="vi">Chạy mọi script, và <code>knowledge.py</code> cho Foreman. Chỉ thư viện chuẩn.</td><td data-lang="en">Runs every script, and <code>knowledge.py</code> for Foreman. Standard library only.</td><td data-lang="vi">bắt buộc</td><td data-lang="en">required</td><td><a href="https://github.com/python/cpython" target="_blank" rel="noopener">python/cpython</a></td></tr>
+          <tr><td>Claude Code CLI</td><td data-lang="vi">Chạy skill <code>/dream</code> và điều phối các analyst.</td><td data-lang="en">Runs the <code>/dream</code> skill and dispatches its analysts.</td><td data-lang="vi">bắt buộc cho một pass; Foreman dùng <code>knowledge.py</code> thì không cần</td><td data-lang="en">required for a pass; Foreman's use of <code>knowledge.py</code> does not need it</td><td><a href="https://github.com/anthropics/claude-code" target="_blank" rel="noopener">anthropics/claude-code</a></td></tr>
+          <tr><td>Git</td><td data-lang="vi">Worktree, branch và commit của mọi pass; Watermark và các commit được ghim.</td><td data-lang="en">Worktrees, branches and commits of every pass; the Watermark and pinned commits.</td><td data-lang="vi">bắt buộc</td><td data-lang="en">required</td><td><a href="https://github.com/git/git" target="_blank" rel="noopener">git/git</a></td></tr>
+          <tr><td>GitHub CLI (<code>gh</code>)</td><td data-lang="vi">Mở và comment lên các pull request Dreaming.</td><td data-lang="en">Opens and comments on the Dreaming pull requests.</td><td data-lang="vi">bắt buộc cho một pass</td><td data-lang="en">required for a pass</td><td><a href="https://github.com/cli/cli" target="_blank" rel="noopener">cli/cli</a></td></tr>
+          <tr><td>pytest</td><td data-lang="vi">Test các script. Chỉ dùng khi phát triển repo này.</td><td data-lang="en">Tests the scripts. Used only when developing this repository.</td><td data-lang="vi">chỉ khi phát triển</td><td data-lang="en">development only</td><td><a href="https://github.com/pytest-dev/pytest" target="_blank" rel="noopener">pytest-dev/pytest</a></td></tr>
+        </tbody>
+      </table></div>
+      <p data-lang="vi">Không cài package nào vào repo nào, và không tải gì từ mạng.</p>
+      <p data-lang="en">No package is installed into any repository, and nothing is fetched from the network.</p>
+    </section>
+
     <section class="sec" id="working">
-      <p class="sec-kicker" data-lang="vi">Phần 5</p><p class="sec-kicker" data-lang="en">Part 5</p>
-      <h2 data-lang="vi">5. Làm việc trên repo này</h2><h2 data-lang="en">5. Working on this repository</h2>
+      <p class="sec-kicker" data-lang="vi">Repo này</p><p class="sec-kicker" data-lang="en">This repository</p>
+      <h2 data-lang="vi">Làm việc trên repo này</h2><h2 data-lang="en">Working on this repository</h2>
       <p data-lang="vi">Chạy test:</p><p data-lang="en">Run the tests:</p>
       <div class="codewrap"><pre><code id="code-tests">python -m pytest skills/dream/tests -q</code></pre><button class="copybtn" data-copy-target="code-tests" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
       <p data-lang="vi">Tạo digest cho một repo bằng tay, để xem một pass sẽ đọc gì:</p><p data-lang="en">Digest a repository by hand, to see what a pass would read:</p>
-      <div class="codewrap"><pre><code id="code-digest">python -I skills/dream/scripts/digest.py D:/Valve/Personal/Kanso &lt;out&gt; --days 7 --limit 20</code></pre><button class="copybtn" data-copy-target="code-digest" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
+      <div class="codewrap"><pre><code id="code-digest">python -I skills/dream/scripts/digest.py &lt;path to a repository&gt; &lt;out&gt; --days 7 --limit 20</code></pre><button class="copybtn" data-copy-target="code-digest" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
       <p data-lang="vi">Quy tắc cho agent làm việc ở đây:</p><p data-lang="en">Rules for agents working here:</p>
       <ul data-lang="vi">
         <li>Không bao giờ ghi entry ngoài <code>entry.write</code>; không bao giờ sửa <code>DREAMING.md</code>.</li>
@@ -865,42 +1162,31 @@ skills/dream/tests/           pytest; fixtures are real transcript lines copied 
       <p data-lang="en">The design and every decision behind it: Foreman's <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md" target="_blank" rel="noopener">ADR-050</a> and <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/proposals/2026-11-11-dreaming-plan.md" target="_blank" rel="noopener">the Dreaming plan</a>.</p>
     </section>
 
-    <!-- ================= 6. STATUS ================= -->
     <section class="sec" id="status">
-      <p class="sec-kicker" data-lang="vi">Phần 6</p><p class="sec-kicker" data-lang="en">Part 6</p>
-      <h2 data-lang="vi">6. Trạng thái</h2><h2 data-lang="en">6. Status</h2>
+      <p class="sec-kicker" data-lang="vi">Repo này</p><p class="sec-kicker" data-lang="en">This repository</p>
+      <h2 data-lang="vi">Trạng thái</h2><h2 data-lang="en">Status</h2>
+      <p data-lang="vi"><strong>Đang dùng trên dự án thật.</strong></p>
+      <p data-lang="en"><strong>In use on real projects.</strong></p>
       <div class="card">
-        <div class="status-item">
-          <span class="status-badge done" data-lang="vi">Đã xây</span><span class="status-badge done" data-lang="en">Built</span>
-          <p data-lang="vi">Các phase P1–P6 của kế hoạch Dreaming. <code>/dream</code> chạy trọn vẹn lần đầu trên Foreman-Proving-Ground ngày 2026-11-16 không cần bước tay nào (<code>db532b7</code>). 87 test pass.</p>
-          <p data-lang="en">Phases P1–P6 of the Dreaming plan. <code>/dream</code> first ran end to end on Foreman-Proving-Ground on 2026-11-16 with no manual step (<code>db532b7</code>). 87 tests pass.</p>
-        </div>
-        <div class="status-item">
-          <span class="status-badge done" data-lang="vi">Đang dùng</span><span class="status-badge done" data-lang="en">In use</span>
-          <p data-lang="vi">Foreman chạy <code>/dream</code> ở cuối mọi lần chạy <code>DONE</code> / <code>DONE_PARTIAL</code>. Đã có bảy organisation pass (2026-11-16 → 2026-11-26).</p>
-          <p data-lang="en">Foreman runs <code>/dream</code> at the end of every <code>DONE</code> / <code>DONE_PARTIAL</code> run. Seven organisation passes so far (2026-11-16 → 2026-11-26).</p>
-        </div>
-        <div class="status-item">
-          <span class="status-badge wip" data-lang="vi">Chưa xây</span><span class="status-badge wip" data-lang="en">Not built yet</span>
-          <p data-lang="vi"><code>/dream</code> tự khởi động sau khi một Loop Branch được merge.</p>
-          <p data-lang="en"><code>/dream</code> starting by itself after a Loop Branch is merged.</p>
-        </div>
-        <div class="status-item">
-          <span class="status-badge wip" data-lang="vi">Chủ repo cần làm</span><span class="status-badge wip" data-lang="en">Owner to do</span>
-          <p data-lang="vi"><code>DREAMING.md</code> vẫn mang ghi chú <em>Draft, 2026-11-13</em>: sửa nó và xoá ghi chú để biến nó thành của bạn.</p>
-          <p data-lang="en"><code>DREAMING.md</code> is still marked <em>Draft, 2026-11-13</em>: edit it and delete the note to make it yours.</p>
-        </div>
+        <div class="status-item"><span class="status-badge done" data-lang="vi">Đã xây</span><span class="status-badge done" data-lang="en">Built</span><div><p data-lang="vi">Giai đoạn P1–P6 của kế hoạch Dreaming. <code>/dream</code> chạy trọn vẹn lần đầu trên Foreman-Proving-Ground ngày 2026-11-16, không bước thủ công nào (<code>db532b7</code>). 97 test pass.</p><p data-lang="en">Phases P1–P6 of the Dreaming plan. <code>/dream</code> first ran end to end on Foreman-Proving-Ground on 2026-11-16, with no manual step (<code>db532b7</code>). 97 tests pass.</p></div></div>
+        <div class="status-item"><span class="status-badge done" data-lang="vi">Đang chạy</span><span class="status-badge done" data-lang="en">Running</span><div><p data-lang="vi">Foreman chạy <code>/dream</code> ở cuối mọi lần chạy <code>DONE</code> / <code>DONE_PARTIAL</code>. Đã có mười organisation pass (2026-11-16 → 2026-12-02), nâng Organisation Knowledge lên 92 entry.</p><p data-lang="en">Foreman runs <code>/dream</code> at the end of every <code>DONE</code> / <code>DONE_PARTIAL</code> run. Ten organisation passes so far (2026-11-16 → 2026-12-02), which grew Organisation Knowledge to 92 entries.</p></div></div>
+        <div class="status-item"><span class="status-badge done" data-lang="vi">Được ép</span><span class="status-badge done" data-lang="en">Enforced</span><div><p data-lang="vi">Bốn learned check chạy trong bước compile của mọi Worker.</p><p data-lang="en">Four learned checks run in every Worker's compile step.</p></div></div>
+        <div class="status-item"><span class="status-badge wip" data-lang="vi">Chưa xây</span><span class="status-badge wip" data-lang="en">Not built yet</span><div><p data-lang="vi"><code>/dream</code> tự chạy sau khi một Loop Branch được merge. Hiện nó chạy ở cuối một lần chạy Foreman, hoặc khi bạn gõ nó.</p><p data-lang="en"><code>/dream</code> starting by itself after a Loop Branch is merged. Today it runs at the end of a Foreman run, or when you type it.</p></div></div>
+        <div class="status-item"><span class="status-badge wip" data-lang="vi">Chủ repo cần làm</span><span class="status-badge wip" data-lang="en">Owner to do</span><div><p data-lang="vi"><code>DREAMING.md</code> vẫn đánh dấu <em>Draft, 2026-11-13</em>. Sửa nó và xoá ghi chú đó để biến nó thành của bạn.</p><p data-lang="en"><code>DREAMING.md</code> is still marked <em>Draft, 2026-11-13</em>. Edit it and delete the note to make it yours.</p></div></div>
       </div>
+      <p data-lang="vi">Repo này cố ý giữ nhỏ. Cấu trúc mới phải tự chứng minh giá trị qua sử dụng thật, không phải qua độ phức tạp dự đoán trước.</p>
+      <p data-lang="en">This repo stays deliberately small. New structure has to earn its place through real use, not anticipated complexity.</p>
     </section>
 
     <footer class="pagefoot">
       <p data-lang="vi">Trang này là một bản trình bày song song của <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README vẫn là nguồn sự thật. Theo quy ước, mỗi khi README.md đổi, trang này được cập nhật theo trong cùng một commit.</p>
       <p data-lang="en">This page is a parallel presentation of <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README stays the source of truth. By convention, whenever README.md changes, this page is updated alongside it in the same commit.</p>
-      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 27-11-2026.</span><span data-lang="en">last synced with README on 2026-11-27.</span></p>
+      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 02-12-2026.</span><span data-lang="en">last synced with README on 2026-12-02.</span></p>
     </footer>
 
   </main>
 </div>
+
 
 <script>
   (function(){
