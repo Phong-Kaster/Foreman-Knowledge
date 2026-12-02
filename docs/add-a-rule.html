@@ -3,24 +3,53 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Add a rule by hand — Foreman-Knowledge</title>
+<title>Add a rule by hand · Foreman-Knowledge</title>
 <meta name="description" content="Add a rule by hand — Foreman-Knowledge, the knowledge layer of Foreman.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="assets/site.css">
-<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+<link rel="stylesheet" href="assets/guide.css">
+<script>(function(){var l='vi';try{var s=localStorage.getItem('foreman-knowledge-guide-lang');if(s==='vi'||s==='en')l=s;else if((navigator.language||'').toLowerCase().indexOf('vi')!==0)l='en';}catch(e){}document.documentElement.setAttribute('data-ui-lang',l);document.documentElement.setAttribute('lang',l);})();</script>
 </head>
 <body>
-<article class="doc" id="doc">
-<h1><span data-lang="vi">Tự thêm một quy tắc</span><span data-lang="en">Add a rule by hand</span></h1>
 
+<div class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#C6AAFF" fill-opacity=".14" stroke="#C6AAFF" stroke-opacity=".55"/><path d="M15.5 6.5a6 6 0 1 0 2 9.8A5 5 0 0 1 15.5 6.5Z" stroke="#C6AAFF" stroke-width="1.6" stroke-linejoin="round"/></svg>Foreman-Knowledge</a>
+    <div class="topbar-actions">
+      <select id="lang-select" aria-label="Ngôn ngữ / Language">
+        <option value="vi">Tiếng Việt</option>
+        <option value="en">English</option>
+      </select>
+      <a class="gh-link" href="https://github.com/Phong-Kaster/Foreman-Knowledge" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.5 7.5 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span class="gh-text">GitHub</span>
+      </a>
+      <button class="iconbtn menu-toggle" id="menu-toggle" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Guide"><nav class="booknav" id="booknav"></nav></aside>
+
+  <main class="content" id="content">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Foreman-Knowledge</a><span class="sep" aria-hidden="true"></span><span data-lang="vi">Tự thêm một quy tắc</span><span data-lang="en">Add a rule by hand</span></nav>
+    <header class="doc-head"><h1><span data-lang="vi">Tự thêm một quy tắc</span><span data-lang="en">Add a rule by hand</span></h1></header>
+    <section class="sec" id="add-by-hand">
         
         <p data-lang="vi">Dreaming học từ những gì đã xảy ra. Khi bạn đã <strong>biết</strong> một quy tắc muốn áp dụng ở mọi dự án, ví dụ một sở thích code style, hãy tự viết nó. Text thường là không đủ: nó phải trở thành một <a href="index.html#what-is-an-entry">Knowledge Entry</a>, nếu không Foreman sẽ không bao giờ đọc nó.</p>
         <p data-lang="en">Dreaming learns from what already happened. When you already <strong>know</strong> a rule you want in every project, such as a code-style preference, write it yourself. Plain text is not enough: it has to become a <a href="index.html#what-is-an-entry">Knowledge Entry</a>, or Foreman never reads it.</p>
 
-        <h2 id="the-easy-way-ask-claude"><span data-lang="vi">Cách dễ: nhờ Claude</span><span data-lang="en">The easy way: ask Claude</span></h2>
+        
+    </section>
+
+    <section class="sec" id="the-easy-way-ask-claude">
+      <h2 class="reveal" data-lang="vi">Cách dễ: nhờ Claude</h2>
+      <h2 class="reveal" data-lang="en">The easy way: ask Claude</h2>
+
         <p data-lang="vi">Trong Claude Code, mở ở repo này, nói quy tắc bằng lời của bạn, ví dụ:</p>
         <p data-lang="en">In Claude Code, opened in this repository, say the rule in your own words, for example:</p>
         <pre><code>Add a rule to Foreman-Knowledge: every lambda must be passed by name inside the parentheses,
@@ -28,7 +57,13 @@ like content = { … }; never someComposable { … }.</code></pre>
         <p data-lang="vi">Claude kiểm tra xem đã có entry nào nói điều đó chưa (nếu có, nó đề xuất sửa thay vì tạo bản trùng), viết entry với <code>"author": "human"</code>, kiểm tra hợp lệ, và mở pull request. Bạn merge.</p>
         <p data-lang="en">Claude checks whether an entry already says it (then it proposes an edit instead of a duplicate), writes the entry with <code>"author": "human"</code>, validates it, and opens a pull request. You merge.</p>
 
-        <h2 id="by-hand-in-five-steps"><span data-lang="vi">Tự làm bằng tay, năm bước</span><span data-lang="en">By hand, in five steps</span></h2>
+        
+    </section>
+
+    <section class="sec" id="by-hand-in-five-steps">
+      <h2 class="reveal" data-lang="vi">Tự làm bằng tay, năm bước</h2>
+      <h2 class="reveal" data-lang="en">By hand, in five steps</h2>
+
         <div class="stepline"><span class="num">1</span><div class="body">
           <p data-lang="vi">Bắt đầu từ <code>main</code> mới nhất, trên một branch mới:</p>
           <p data-lang="en">Start from an up-to-date <code>main</code> on a new branch:</p>
@@ -81,7 +116,20 @@ like content = { … }; never someComposable { … }.</code></pre>
         </div>
         <p data-lang="vi"><strong>Muốn ép buộc chứ không chỉ nhắc?</strong> Lời nhắc có thể bị lờ đi. Để làm build fail, quy tắc cần một <code>"check"</code>: một hàm nhỏ trong <code>skills/dream/scripts/checks.py</code> tìm vi phạm trong các dòng Worker thêm vào (bốn check hiện có là ví dụ). Đó là code, nên đi kèm test, trong một pull request riêng.</p>
         <p data-lang="en"><strong>Want it enforced, not just reminded?</strong> A reminder can be ignored. To fail the compile step instead, the rule needs a <code>"check"</code>: a small function in <code>skills/dream/scripts/checks.py</code> that finds the violation in the lines a Worker adds (the four existing ones are examples). That is code, so it comes with tests, in its own pull request.</p>
-</article>
-<script src="assets/site.js"></script>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+
+    <footer class="pagefoot">
+      <p data-lang="vi">Trang này là một bản trình bày song song của <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README vẫn là nguồn sự thật. Theo quy ước, mỗi khi README.md đổi, trang này được cập nhật theo trong cùng một commit.</p>
+      <p data-lang="en">This page is a parallel presentation of <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README stays the source of truth. By convention, whenever README.md changes, this page is updated alongside it in the same commit.</p>
+      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 02-12-2026.</span><span data-lang="en">last synced with README on 2026-12-02.</span></p>
+    </footer>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<script src="assets/guide.js"></script>
 </body>
 </html>

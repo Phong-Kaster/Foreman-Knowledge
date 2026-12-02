@@ -3,24 +3,49 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The repository — Foreman-Knowledge</title>
+<title>The repository · Foreman-Knowledge</title>
 <meta name="description" content="The repository — Foreman-Knowledge, the knowledge layer of Foreman.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="assets/site.css">
-<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+<link rel="stylesheet" href="assets/guide.css">
+<script>(function(){var l='vi';try{var s=localStorage.getItem('foreman-knowledge-guide-lang');if(s==='vi'||s==='en')l=s;else if((navigator.language||'').toLowerCase().indexOf('vi')!==0)l='en';}catch(e){}document.documentElement.setAttribute('data-ui-lang',l);document.documentElement.setAttribute('lang',l);})();</script>
 </head>
 <body>
-<article class="doc" id="doc">
-<h1><span data-lang="vi">Repo này</span><span data-lang="en">The repository</span></h1>
-<p class="lede" data-lang="vi">Trong repo có gì, nó phụ thuộc vào gì, cách làm việc trên nó, và trạng thái hiện nay.</p>
-<p class="lede" data-lang="en">What is in the repository, what it depends on, how to work on it, and where it stands.</p>
 
-<section class="block" id="contents-block">
+<div class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#C6AAFF" fill-opacity=".14" stroke="#C6AAFF" stroke-opacity=".55"/><path d="M15.5 6.5a6 6 0 1 0 2 9.8A5 5 0 0 1 15.5 6.5Z" stroke="#C6AAFF" stroke-width="1.6" stroke-linejoin="round"/></svg>Foreman-Knowledge</a>
+    <div class="topbar-actions">
+      <select id="lang-select" aria-label="Ngôn ngữ / Language">
+        <option value="vi">Tiếng Việt</option>
+        <option value="en">English</option>
+      </select>
+      <a class="gh-link" href="https://github.com/Phong-Kaster/Foreman-Knowledge" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.5 7.5 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span class="gh-text">GitHub</span>
+      </a>
+      <button class="iconbtn menu-toggle" id="menu-toggle" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
 
-      <h2 id="contents"><span data-lang="vi">Trong repo có gì</span><span data-lang="en">What's in this repo</span></h2>
+<div class="backdrop" id="backdrop"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Guide"><nav class="booknav" id="booknav"></nav></aside>
+
+  <main class="content" id="content">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Foreman-Knowledge</a><span class="sep" aria-hidden="true"></span><span data-lang="vi">Repo này</span><span data-lang="en">The repository</span></nav>
+    <header class="doc-head"><h1><span data-lang="vi">Repo này</span><span data-lang="en">The repository</span></h1>
+      <p data-lang="vi">Trong repo có gì, nó phụ thuộc vào gì, cách làm việc trên nó, và trạng thái hiện nay.</p>
+      <p data-lang="en">What is in the repository, what it depends on, how to work on it, and where it stands.</p>
+    </header>
+    <section class="sec" id="contents">
+      <h2 class="reveal" data-lang="vi">Trong repo có gì</h2>
+      <h2 class="reveal" data-lang="en">What's in this repo</h2>
+
+      
       <pre class="treeblock"><code>Foreman-Knowledge/
 ├── README.md                      this page (source of truth)
 ├── docs/index.html                the same content as a bilingual web page (GitHub Pages)
@@ -51,7 +76,8 @@
           <tr><td><code>workflow</code>, <code>git</code>, <code>device</code></td><td data-lang="vi">mỗi nhóm 1</td><td data-lang="en">1 each</td></tr>
         </tbody>
       </table></div>
-      <h3 id="the-scripts"><span data-lang="vi">Các script</span><span data-lang="en">The scripts</span></h3>
+      <h3 class="reveal" data-lang="vi">Các script</h3>
+      <h3 class="reveal" data-lang="en">The scripts</h3>
       <p data-lang="vi">Chạy mỗi script bằng <code>python -I skills/dream/scripts/&lt;script&gt; …</code>.</p>
       <p data-lang="en">Run each as <code>python -I skills/dream/scripts/&lt;script&gt; …</code>.</p>
       <div class="tablewrap"><table>
@@ -65,18 +91,20 @@
           <tr><td><code>apply.py &lt;knowledge_dir&gt; &lt;decisions.json&gt;</code></td><td data-lang="vi">Áp các quyết định của pass: cách duy nhất một pass ghi.</td><td data-lang="en">Applies a pass's decisions: the only way a pass writes.</td></tr>
           <tr><td><code>pr_body.py</code></td><td data-lang="vi">Tiêu đề và nội dung pull request (tiếng Anh hoặc tiếng Việt).</td><td data-lang="en">The pull request's title and body (English or Vietnamese).</td></tr>
           <tr><td><code>entry.py validate &lt;dir&gt;</code></td><td data-lang="vi">Kiểm tra mọi entry trong một thư mục; exit 1 nếu có lỗi. Mọi lần ghi đi qua <code>entry.write</code>.</td><td data-lang="en">Validates every entry under a folder; exit 1 on any error. Every write goes through <code>entry.write</code>.</td></tr>
-          <tr><td><code>knowledge.py constraints / recall / add / check</code></td><td data-lang="vi">Cổng mà Foreman dùng (<a href="delivery.html">Knowledge đến Worker như thế nào</a>).</td><td data-lang="en">The port Foreman uses (<a href="delivery.html">How Knowledge reaches a Worker</a>).</td></tr>
+          <tr><td><code>knowledge.py constraints / recall / add / check</code></td><td data-lang="vi">Cổng mà Foreman dùng (<a href="delivery.html#reaches-worker">Knowledge đến Worker như thế nào</a>).</td><td data-lang="en">The port Foreman uses (<a href="delivery.html#reaches-worker">How Knowledge reaches a Worker</a>).</td></tr>
           <tr><td><code>match.py</code>, <code>checks.py</code></td><td data-lang="vi">Recall theo trigger; các check theo dòng đứng sau <code>knowledge.py check</code>.</td><td data-lang="en">Recall by trigger; the line checks behind <code>knowledge.py check</code>.</td></tr>
           <tr><td><code>project.py generate &lt;knowledge_dir&gt;</code></td><td data-lang="vi">Tạo lại <code>PROJECT.md</code> của repo dùng Foreman từ các entry. Không bao giờ sửa tay <code>PROJECT.md</code>.</td><td data-lang="en">Rebuilds a consumer's <code>PROJECT.md</code> from its entries. Never edit <code>PROJECT.md</code> by hand.</td></tr>
           <tr><td><code>project.py compare &lt;old&gt; &lt;new&gt;</code></td><td data-lang="vi">Cùng Constraint, cùng thứ tự?</td><td data-lang="en">Same Constraints, same order?</td></tr>
           <tr><td><code>convert.py &lt;copy_of_knowledge_dir&gt;</code></td><td data-lang="vi">Dùng một lần: biến <code>PROJECT.md</code> viết tay thành entry. Chạy trên một bản sao.</td><td data-lang="en">One-off: turns a hand-written <code>PROJECT.md</code> into entries. Run it on a copy.</td></tr>
         </tbody>
       </table></div>
-</section>
+    </section>
 
-<section class="block" id="deps-block">
+    <section class="sec" id="deps">
+      <h2 class="reveal" data-lang="vi">Foreman-Knowledge phụ thuộc vào gì</h2>
+      <h2 class="reveal" data-lang="en">What Foreman-Knowledge depends on</h2>
 
-      <h2 id="deps"><span data-lang="vi">Foreman-Knowledge phụ thuộc vào gì</span><span data-lang="en">What Foreman-Knowledge depends on</span></h2>
+      
       <div class="tablewrap"><table>
         <thead><tr><th data-lang="vi">Công cụ</th><th data-lang="en">Tool</th><th data-lang="vi">Vì sao</th><th data-lang="en">Why</th><th data-lang="vi">Cần không</th><th data-lang="en">Needed</th><th data-lang="vi">Nguồn</th><th data-lang="en">Source</th></tr></thead>
         <tbody>
@@ -89,11 +117,13 @@
       </table></div>
       <p data-lang="vi">Không cài package nào vào repo nào, và không tải gì từ mạng.</p>
       <p data-lang="en">No package is installed into any repository, and nothing is fetched from the network.</p>
-</section>
+    </section>
 
-<section class="block" id="working-block">
+    <section class="sec" id="working">
+      <h2 class="reveal" data-lang="vi">Làm việc trên repo này</h2>
+      <h2 class="reveal" data-lang="en">Working on this repository</h2>
 
-      <h2 id="working"><span data-lang="vi">Làm việc trên repo này</span><span data-lang="en">Working on this repository</span></h2>
+      
       <p data-lang="vi">Chạy test:</p><p data-lang="en">Run the tests:</p>
       <div class="codewrap"><pre><code id="code-tests">python -m pytest skills/dream/tests -q</code></pre><button class="copybtn" data-copy-target="code-tests" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>
       <p data-lang="vi">Tạo digest cho một repo bằng tay, để xem một pass sẽ đọc gì:</p><p data-lang="en">Digest a repository by hand, to see what a pass would read:</p>
@@ -113,11 +143,13 @@
       </ul>
       <p data-lang="vi">Thiết kế và mọi quyết định đằng sau: <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md" target="_blank" rel="noopener">ADR-050</a> của Foreman và <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/proposals/2026-11-11-dreaming-plan.md" target="_blank" rel="noopener">kế hoạch Dreaming</a>.</p>
       <p data-lang="en">The design and every decision behind it: Foreman's <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-050-dreaming-lives-in-foreman-knowledge-and-curates-knowledge-out-of-band.md" target="_blank" rel="noopener">ADR-050</a> and <a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/proposals/2026-11-11-dreaming-plan.md" target="_blank" rel="noopener">the Dreaming plan</a>.</p>
-</section>
+    </section>
 
-<section class="block" id="status-block">
+    <section class="sec" id="status">
+      <h2 class="reveal" data-lang="vi">Trạng thái</h2>
+      <h2 class="reveal" data-lang="en">Status</h2>
 
-      <h2 id="status"><span data-lang="vi">Trạng thái</span><span data-lang="en">Status</span></h2>
+      
       <p data-lang="vi"><strong>Đang dùng trên dự án thật.</strong></p>
       <p data-lang="en"><strong>In use on real projects.</strong></p>
       <div class="card">
@@ -129,8 +161,20 @@
       </div>
       <p data-lang="vi">Repo này cố ý giữ nhỏ. Cấu trúc mới phải tự chứng minh giá trị qua sử dụng thật, không phải qua độ phức tạp dự đoán trước.</p>
       <p data-lang="en">This repo stays deliberately small. New structure has to earn its place through real use, not anticipated complexity.</p>
-</section>
-</article>
-<script src="assets/site.js"></script>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+
+    <footer class="pagefoot">
+      <p data-lang="vi">Trang này là một bản trình bày song song của <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README vẫn là nguồn sự thật. Theo quy ước, mỗi khi README.md đổi, trang này được cập nhật theo trong cùng một commit.</p>
+      <p data-lang="en">This page is a parallel presentation of <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README stays the source of truth. By convention, whenever README.md changes, this page is updated alongside it in the same commit.</p>
+      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 02-12-2026.</span><span data-lang="en">last synced with README on 2026-12-02.</span></p>
+    </footer>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<script src="assets/guide.js"></script>
 </body>
 </html>

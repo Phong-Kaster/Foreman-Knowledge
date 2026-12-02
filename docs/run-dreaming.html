@@ -3,23 +3,48 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Run Dreaming — Foreman-Knowledge</title>
+<title>Run Dreaming · Foreman-Knowledge</title>
 <meta name="description" content="Run Dreaming — Foreman-Knowledge, the knowledge layer of Foreman.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="assets/site.css">
-<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+<link rel="stylesheet" href="assets/guide.css">
+<script>(function(){var l='vi';try{var s=localStorage.getItem('foreman-knowledge-guide-lang');if(s==='vi'||s==='en')l=s;else if((navigator.language||'').toLowerCase().indexOf('vi')!==0)l='en';}catch(e){}document.documentElement.setAttribute('data-ui-lang',l);document.documentElement.setAttribute('lang',l);})();</script>
 </head>
 <body>
-<article class="doc" id="doc">
-<h1><span data-lang="vi">Chạy Dreaming</span><span data-lang="en">Run Dreaming</span></h1>
-<p class="lede" data-lang="vi">Học từ một repo, chia sẻ điều chung cho cả tổ chức, và review những gì Dreaming đề xuất.</p>
-<p class="lede" data-lang="en">Learn from one repository, share what is generic with the organisation, and review what Dreaming proposes.</p>
 
-<section class="block" id="dream-block">
-        <h2 id="dream"><span data-lang="vi">Học từ một repo: <code>/dream</code></span><span data-lang="en">Learn from one repository: <code>/dream</code></span></h2>
+<div class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#C6AAFF" fill-opacity=".14" stroke="#C6AAFF" stroke-opacity=".55"/><path d="M15.5 6.5a6 6 0 1 0 2 9.8A5 5 0 0 1 15.5 6.5Z" stroke="#C6AAFF" stroke-width="1.6" stroke-linejoin="round"/></svg>Foreman-Knowledge</a>
+    <div class="topbar-actions">
+      <select id="lang-select" aria-label="Ngôn ngữ / Language">
+        <option value="vi">Tiếng Việt</option>
+        <option value="en">English</option>
+      </select>
+      <a class="gh-link" href="https://github.com/Phong-Kaster/Foreman-Knowledge" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.5 7.5 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span class="gh-text">GitHub</span>
+      </a>
+      <button class="iconbtn menu-toggle" id="menu-toggle" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Guide"><nav class="booknav" id="booknav"></nav></aside>
+
+  <main class="content" id="content">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Foreman-Knowledge</a><span class="sep" aria-hidden="true"></span><span data-lang="vi">Chạy Dreaming</span><span data-lang="en">Run Dreaming</span></nav>
+    <header class="doc-head"><h1><span data-lang="vi">Chạy Dreaming</span><span data-lang="en">Run Dreaming</span></h1>
+      <p data-lang="vi">Học từ một repo, chia sẻ điều chung cho cả tổ chức, và review những gì Dreaming đề xuất.</p>
+      <p data-lang="en">Learn from one repository, share what is generic with the organisation, and review what Dreaming proposes.</p>
+    </header>
+    <section class="sec" id="dream">
+      <h2 class="reveal" data-lang="vi">Học từ một repo: <code>/dream</code></h2>
+      <h2 class="reveal" data-lang="en">Learn from one repository: <code>/dream</code></h2>
+        
         <p data-lang="vi">Mở Claude Code trong một repo dùng Foreman và gõ:</p>
         <p data-lang="en">Open Claude Code in a repository that uses Foreman and type:</p>
         <pre><code>/dream</code></pre>
@@ -39,10 +64,12 @@
           <li><strong>Foreman runs it for you</strong> at the end of every run that ends <code>DONE</code> or <code>DONE_PARTIAL</code> (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-054-a-run-ends-by-proposing-what-it-taught-as-a-pull-request-of-its-own.md" target="_blank" rel="noopener">ADR-054</a>); <code>-NoDream</code> turns that off.</li>
           <li><strong>Language:</strong> the pull request is written in <code>language</code> from <code>~/.foreman/config.json</code> (<code>en</code> by default, or <code>vi</code>). The entries themselves are always English, because every Worker brief is.</li>
         </ul>
-</section>
+    </section>
 
-<section class="block" id="dream-org-block">
-        <h2 id="dream-org"><span data-lang="vi">Chia sẻ cái chung: <code>/dream org</code></span><span data-lang="en">Share what is generic: <code>/dream org</code></span></h2>
+    <section class="sec" id="dream-org">
+      <h2 class="reveal" data-lang="vi">Chia sẻ cái chung: <code>/dream org</code></h2>
+      <h2 class="reveal" data-lang="en">Share what is generic: <code>/dream org</code></h2>
+        
         <p data-lang="vi">Từ bất kỳ đâu, gõ:</p>
         <p data-lang="en">From anywhere, type:</p>
         <pre><code>/dream org</code></pre>
@@ -50,10 +77,12 @@
         <p data-lang="en">It reads no transcripts. Instead, it reads what the repository passes already produced: the "For the organisation" candidates of every report it has not read yet, and every repository's accepted entries (a general rule sometimes hides inside a local one). It proposes new entries, edits and retirements for <code>entries/</code> here, as one pull request on a <code>dream/org-&lt;date&gt;</code> branch.</p>
         <p data-lang="vi">Thêm <code>--repo &lt;path&gt;</code> cho một repo có report nhưng chưa từng chạy <code>/dream</code> từ máy này.</p>
         <p data-lang="en">Add <code>--repo &lt;path&gt;</code> for a repository that has reports but never ran <code>/dream</code> from this machine.</p>
-</section>
+    </section>
 
-<section class="block" id="reviewing-block">
-        <h2 id="reviewing"><span data-lang="vi">Review và merge</span><span data-lang="en">Reviewing and merging</span></h2>
+    <section class="sec" id="reviewing">
+      <h2 class="reveal" data-lang="vi">Review và merge</h2>
+      <h2 class="reveal" data-lang="en">Reviewing and merging</h2>
+        
         <p data-lang="vi">Mọi pass kết thúc bằng một pull request, và <strong>merge nó là cách duy nhất để Knowledge đến được agent.</strong></p>
         <p data-lang="en">Every pass ends with a pull request, and <strong>merging it is the only way Knowledge reaches an agent.</strong></p>
         <div class="stepline"><span class="num">1</span><div class="body"><p data-lang="vi">Mở link mà pass in ra.</p><p data-lang="en">Open the link the pass prints.</p></div></div>
@@ -63,10 +92,12 @@
         <p data-lang="en">For a repository pass after a Foreman run: merge the run's own pull request first, then the Dreaming one. The next run is briefed with what you merged.</p>
         <p data-lang="vi">Close không làm mất gì: các session một pass đã đọc sẽ không bị đề xuất lại, và điều gì lặp lại sẽ được một pass sau tìm thấy lần nữa.</p>
         <p data-lang="en">Nothing is lost by closing: the sessions a pass read are not proposed again, and anything that recurs will be found again by a later pass.</p>
-</section>
+    </section>
 
-<section class="block" id="steering-block">
-        <h2 id="steering"><span data-lang="vi">Định hướng Dreaming</span><span data-lang="en">Steering Dreaming</span></h2>
+    <section class="sec" id="steering">
+      <h2 class="reveal" data-lang="vi">Định hướng Dreaming</h2>
+      <h2 class="reveal" data-lang="en">Steering Dreaming</h2>
+        
         <p data-lang="vi"><a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/DREAMING.md" target="_blank" rel="noopener"><code>DREAMING.md</code></a> là Steering File. Mọi vai trong một pass đọc nó đầu tiên, và nó có thẩm quyền cao hơn mọi prompt. Nó nói:</p>
         <p data-lang="en"><a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/DREAMING.md" target="_blank" rel="noopener"><code>DREAMING.md</code></a> is the Steering File. Every role in a pass reads it first, and it outranks every prompt. It says:</p>
         <ul data-lang="vi">
@@ -81,10 +112,12 @@
         </ul>
         <p data-lang="vi">Chỉ chủ repo sửa nó. Sửa nó để đổi điều Dreaming chú ý.</p>
         <p data-lang="en">Only the owner edits it. Change it to change what Dreaming pays attention to.</p>
-</section>
+    </section>
 
-<section class="block" id="will-not-block">
-        <h2 id="will-not"><span data-lang="vi">Những gì nó không làm</span><span data-lang="en">What it will not do</span></h2>
+    <section class="sec" id="will-not">
+      <h2 class="reveal" data-lang="vi">Những gì nó không làm</h2>
+      <h2 class="reveal" data-lang="en">What it will not do</h2>
+        
         <div class="tablewrap"><table>
           <thead><tr><th data-lang="vi">Bạn có thể nghĩ</th><th data-lang="en">You might expect</th><th data-lang="vi">Điều thực sự xảy ra</th><th data-lang="en">What actually happens</th></tr></thead>
           <tbody>
@@ -95,8 +128,20 @@
             <tr><td data-lang="vi">Dreaming tự chạy sau khi bạn merge một Loop Branch</td><td data-lang="en">Dreaming starts by itself after you merge a Loop Branch</td><td data-lang="vi">Chưa xây. Hiện nó chạy ở cuối một lần chạy Foreman, hoặc khi bạn gõ <code>/dream</code>.</td><td data-lang="en">Not built yet. Today it runs at the end of a Foreman run, or when you type <code>/dream</code>.</td></tr>
           </tbody>
         </table></div>
-</section>
-</article>
-<script src="assets/site.js"></script>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+
+    <footer class="pagefoot">
+      <p data-lang="vi">Trang này là một bản trình bày song song của <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README vẫn là nguồn sự thật. Theo quy ước, mỗi khi README.md đổi, trang này được cập nhật theo trong cùng một commit.</p>
+      <p data-lang="en">This page is a parallel presentation of <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README stays the source of truth. By convention, whenever README.md changes, this page is updated alongside it in the same commit.</p>
+      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 02-12-2026.</span><span data-lang="en">last synced with README on 2026-12-02.</span></p>
+    </footer>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<script src="assets/guide.js"></script>
 </body>
 </html>

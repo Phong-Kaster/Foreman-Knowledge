@@ -3,21 +3,45 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Knowledge Entry format — Foreman-Knowledge</title>
+<title>The Knowledge Entry format · Foreman-Knowledge</title>
 <meta name="description" content="The Knowledge Entry format — Foreman-Knowledge, the knowledge layer of Foreman.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="assets/site.css">
-<script>(function(){var d=document.documentElement,l,t;try{l=localStorage.getItem('fk-lang');t=localStorage.getItem('fk-theme')}catch(e){}if(l!=='vi'&&l!=='en')l=(navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en';d.setAttribute('data-ui-lang',l);d.lang=l;if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})()</script>
+<link rel="stylesheet" href="assets/guide.css">
+<script>(function(){var l='vi';try{var s=localStorage.getItem('foreman-knowledge-guide-lang');if(s==='vi'||s==='en')l=s;else if((navigator.language||'').toLowerCase().indexOf('vi')!==0)l='en';}catch(e){}document.documentElement.setAttribute('data-ui-lang',l);document.documentElement.setAttribute('lang',l);})();</script>
 </head>
 <body>
-<article class="doc" id="doc">
-<h1><span data-lang="vi">Định dạng Knowledge Entry</span><span data-lang="en">The Knowledge Entry format</span></h1>
 
-<section class="block" id="entry-block">
-        <h2 id="entry"><span data-lang="vi">Định dạng Knowledge Entry</span><span data-lang="en">The Knowledge Entry format</span></h2>
+<div class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#C6AAFF" fill-opacity=".14" stroke="#C6AAFF" stroke-opacity=".55"/><path d="M15.5 6.5a6 6 0 1 0 2 9.8A5 5 0 0 1 15.5 6.5Z" stroke="#C6AAFF" stroke-width="1.6" stroke-linejoin="round"/></svg>Foreman-Knowledge</a>
+    <div class="topbar-actions">
+      <select id="lang-select" aria-label="Ngôn ngữ / Language">
+        <option value="vi">Tiếng Việt</option>
+        <option value="en">English</option>
+      </select>
+      <a class="gh-link" href="https://github.com/Phong-Kaster/Foreman-Knowledge" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.5 7.5 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span class="gh-text">GitHub</span>
+      </a>
+      <button class="iconbtn menu-toggle" id="menu-toggle" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Guide"><nav class="booknav" id="booknav"></nav></aside>
+
+  <main class="content" id="content">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Foreman-Knowledge</a><span class="sep" aria-hidden="true"></span><span data-lang="vi">Định dạng Knowledge Entry</span><span data-lang="en">The Knowledge Entry format</span></nav>
+    <header class="doc-head"><h1><span data-lang="vi">Định dạng Knowledge Entry</span><span data-lang="en">The Knowledge Entry format</span></h1></header>
+    <section class="sec" id="entry">
+      <h2 class="reveal" data-lang="vi">Định dạng Knowledge Entry</h2>
+      <h2 class="reveal" data-lang="en">The Knowledge Entry format</h2>
+        
         <p data-lang="vi">Mọi entry có cùng hình dạng ở cả hai tầng. Định dạng đầy đủ, nguồn sự thật mà Foreman đọc, là <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/schema/knowledge-entry.md" target="_blank" rel="noopener"><code>schema/knowledge-entry.md</code></a>.</p>
         <p data-lang="en">Every entry has the same shape in both tiers. The full format, the source of truth Foreman reads, is <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/schema/knowledge-entry.md" target="_blank" rel="noopener"><code>schema/knowledge-entry.md</code></a>.</p>
         <div class="tablewrap"><table>
@@ -39,10 +63,12 @@
         </table></div>
         <p data-lang="vi"><strong>Phần thân</strong> giữ ngắn: tối đa 4 KB, nên dưới 2 KB. Lesson viết "<strong>Never</strong> X, because Y; instead Z." Episode là một câu chuyện ngắn: task, điều đã thử, điều thất bại, điều sửa được. Solution là các bước đánh số, nêu tên file chúng chạm vào.</p>
         <p data-lang="en"><strong>The body</strong> stays short: at most 4 KB, aim for under 2 KB. A Lesson reads "<strong>Never</strong> X, because Y; instead Z." An Episode is a short story: the task, what was tried, what failed, what fixed it. A Solution is numbered steps naming the files they touch.</p>
-</section>
+    </section>
 
-<section class="block" id="scopes-block">
-        <h2 id="scopes"><span data-lang="vi">Scope: quy tắc chỉ đúng ở một số app</span><span data-lang="en">Scopes: rules that hold only in some apps</span></h2>
+    <section class="sec" id="scopes">
+      <h2 class="reveal" data-lang="vi">Scope: quy tắc chỉ đúng ở một số app</h2>
+      <h2 class="reveal" data-lang="en">Scopes: rules that hold only in some apps</h2>
+        
         <p data-lang="vi">Có tri thức tổ chức đúng ở mọi app có một bộ phận nào đó, và vô nghĩa ở chỗ khác: badge "Ad" trên nội dung khoá bằng rewarded cần có rewarded ads; bài học Media3 cần Media3. Một glob file không nói được điều đó, nên khi chưa có scope, các entry ấy hiện ra cả ở app không có ads và không có Media3.</p>
         <p data-lang="en">Some organisation knowledge is true in every app that has a certain part, and meaningless elsewhere: an "Ad" badge on rewarded-locked content needs rewarded ads; a Media3 lesson needs Media3. A file glob cannot say that, so without scopes those entries came back in apps with no ads and no Media3.</p>
         <ul data-lang="vi">
@@ -57,8 +83,20 @@
           <li>A repository that declared nothing gets only unscoped entries (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-058-an-organisation-entry-may-name-the-kinds-of-app-it-holds-in.md" target="_blank" rel="noopener">ADR-058</a>).</li>
           <li>Give a scope only when the rule is about a part some apps lack. A rule about how to write Kotlin, test or document holds everywhere and has none. Reuse a scope already in use before inventing one.</li>
         </ul>
-</section>
-</article>
-<script src="assets/site.js"></script>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
+
+    <footer class="pagefoot">
+      <p data-lang="vi">Trang này là một bản trình bày song song của <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README vẫn là nguồn sự thật. Theo quy ước, mỗi khi README.md đổi, trang này được cập nhật theo trong cùng một commit.</p>
+      <p data-lang="en">This page is a parallel presentation of <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README stays the source of truth. By convention, whenever README.md changes, this page is updated alongside it in the same commit.</p>
+      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 02-12-2026.</span><span data-lang="en">last synced with README on 2026-12-02.</span></p>
+    </footer>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="On this page"></aside>
+</div>
+
+<script src="assets/guide.js"></script>
 </body>
 </html>
