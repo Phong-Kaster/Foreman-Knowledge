@@ -13,7 +13,8 @@ Foreman changing, as long as the three commands keep their meaning.
                                   [--error-file F]
         The summary line of each entry that applies to a task: its files match an entry's
         `when.paths`, or its error contains an entry's `when.errors` text. Repository and organisation,
-        best first (an error match, this repository, what helped most), at most 8. An organisation
+        best first (an error match, this repository, the narrowest matching glob, no check behind it,
+        what helped most), at most 8. An organisation
         entry with a `scope` comes back only when this repository declared one of its scopes: the
         SCOPES file beside `--org` (`.harness/org/SCOPES`), or `--scopes`; none declared, only unscoped
         entries (Foreman ADR-058).

@@ -501,7 +501,7 @@ The four commands ([ADR-051](https://github.com/Phong-Kaster/Foreman/blob/main/d
 | Command | Used for |
 |---|---|
 | `constraints` | Every repository Constraint, verbatim and in order: the block every Worker Brief carries. |
-| `recall` | The summary line of each entry that applies to a task: its files match `when.paths`, or its error contains a `when.errors` text. Repository and organisation, best first, at most 8. |
+| `recall` | The summary line of each entry that applies to a task: its files match `when.paths`, or its error contains a `when.errors` text. Repository and organisation, best first: an error match, then this repository, then the narrowest matching glob (`**/*ViewModel.kt` before `**/*.kt`), then an entry no check enforces, then what helped most. At most 8. |
 | `add` | Files an entry the engine drafted during a run (repository tier only), validated first. |
 | `check` | Runs the check of every entry whose `when.paths` match a changed file, on the added lines only. |
 

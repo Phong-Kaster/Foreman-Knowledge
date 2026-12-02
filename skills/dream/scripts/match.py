@@ -116,14 +116,46 @@ def in_scope(meta, scopes):
 RECALL_LIMIT = 8  # a Brief carries at most this many recalled entries; a long Brief gets skimmed
 
 
-def _rank(item):
-    """An error match first, then this repository before the organisation, then what helped most."""
+def narrowness(pattern):
+    """How narrow a path glob is: the fixed characters of its file-name part, then of the whole glob.
+
+    `**/*ViewModel.kt` is (12, 12), `**/src/main/**/*.kt` (3, 10), `**/*.kt` (3, 3): a glob written for
+    one kind of file says more about the task than one that matches every Kotlin file.
+    """
+    pattern = pattern.replace("\\", "/")
+
+    def fixed(text):
+        return len(re.sub(r"[*?/]", "", text))
+
+    return fixed(pattern.rsplit("/", 1)[-1]), fixed(pattern)
+
+
+def _narrowest(meta, paths):
+    """The narrowness of the narrowest `when.paths` glob that matches one of the files; (0, 0) if none."""
+    best = (0, 0)
+    for pattern in (meta.get("when") or {}).get("paths") or []:
+        regex = glob_regex(pattern)
+        if any(regex.match(p.replace("\\", "/")) for p in paths):
+            best = max(best, narrowness(pattern))
+    return best
+
+
+def _rank(item, paths=()):
+    """An error match first, then this repository before the organisation, then the narrowest glob,
+    then an entry no check enforces before one a check does, then what helped most, then the id.
+
+    Measured 2026-12-02: no organisation entry had been used yet, so the order fell back to the id,
+    and for a *ViewModel.kt file the ViewModel lessons ranked as low as 19th of 24, behind lessons that
+    match every Kotlin file. An entry with a `check` already fails the compile step on a broken line,
+    so at the same narrowness it gives its place to one nothing else enforces.
+    """
     rel, meta, reasons = item
     score = meta.get("confidence") or {}
     used = score.get("used", 0)
     ratio = score.get("helped", 0) / used if used else 0.5  # an untried entry sits in the middle
+    file_part, whole = _narrowest(meta, paths)
     return (not any(r.startswith("error") for r in reasons), rel.startswith(".harness/org/"),
-            -ratio, -used, meta["id"])
+            -file_part, -whole, bool(meta.get("check")), -ratio, -used, meta["id"])
 
 
 def recall(knowledge_dir, org_dir=None, paths=(), error="", include_constraints=False,
@@ -142,7 +174,7 @@ def recall(knowledge_dir, org_dir=None, paths=(), error="", include_constraints=
         reasons = matches(meta, paths, error)
         if reasons:
             found.append((rel, meta, reasons))
-    found.sort(key=_rank)
+    found.sort(key=lambda item: _rank(item, paths))
     return found if limit is None else found[:limit]
 
 
