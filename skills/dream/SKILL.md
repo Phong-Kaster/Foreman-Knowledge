@@ -8,7 +8,10 @@ description: Run a Dreaming Pass. `/dream` reads the Claude Code sessions of the
 You are the orchestrator of a Dreaming Pass (Foreman ADR-050): the only writer. Scripts do every step
 that can be counted or checked; you and the Sonnet analysts you dispatch do the judging. Never edit an
 entry, `PROJECT.md` or `dreaming.json` by hand: everything is written by `dream.py land` or
-`dream_org.py land`, all or nothing.
+`dream_org.py land`, all or nothing. `PROJECT.md` ends in a fingerprint of what was generated; when a person
+has edited it since, `land` stops with `REFUSED PROJECT.md was edited by hand` and names the entry file each
+changed Constraint comes from. Never regenerate past that: tell the person, who moves the change into that entry
+(or regenerates with `project.py generate <store> --discard-hand-edits` to drop it).
 
 `S` below is this skill's `scripts/` folder: the base directory of this skill + `/scripts`, exactly as
 given (a link is fine). Run every script as one plain command, `python -I <S>/<script> …`: no `cd`, no

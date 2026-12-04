@@ -114,6 +114,7 @@ def apply(store, decisions, repository="this repository", date=None):
     """Write the decisions, regenerate PROJECT.md, and keep the report in the repository's own
     `dreaming/<date>.md` — a repository pass's report never goes to Foreman-Knowledge."""
     writes = plan(store, decisions)
+    project.assert_kept(store)  # a person's edit to PROJECT.md stops the pass before any entry is written
     for path, meta, body, _ in writes:
         entry.write(path, meta, body)
     project.generate(store)

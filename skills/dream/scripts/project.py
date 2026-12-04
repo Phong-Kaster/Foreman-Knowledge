@@ -6,10 +6,12 @@ PROJECT.md is never edited by hand: it is rebuilt from `.harness/knowledge/` —
   - Reference index: one line per `reference/*.md`, from its frontmatter ("summary", "read_when": the words after "read when");
   - Knowledge index: one line per accepted, non-constraint entry (id, summary, triggers).
 
-    python -I project.py generate <knowledge_dir>          # rewrite <knowledge_dir>/PROJECT.md
+    python -I project.py generate <knowledge_dir> [--discard-hand-edits]
+                                                           # rewrite <knowledge_dir>/PROJECT.md
     python -I project.py compare <old PROJECT.md> <new PROJECT.md>
                                                            # same Constraints, same order? exit 1 if not
 """
+import hashlib
 import os
 import re
 import sys
@@ -24,6 +26,17 @@ HEADER = (
     "     change the entry, repository.md or a reference topic's frontmatter, then regenerate. -->\n"
 )
 CONSTRAINT_HEADING = re.compile(r"^## Constraints\b")
+# The last line of a generated PROJECT.md: the sha256 of everything above it, line endings as "\n". A file whose
+# text no longer matches it was edited by hand after it was generated.
+FINGERPRINT = re.compile(r"\n<!-- fingerprint sha256:([0-9a-f]{64}) -->\n?\Z")
+
+
+class HandEdited(entry.EntryError):
+    """PROJECT.md was edited by hand since it was generated; regenerating it would undo the edit."""
+
+
+def _sha(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def constraints_in(text):
@@ -87,11 +100,16 @@ def _reference_lines(knowledge_dir):
     return lines
 
 
+def _constraint_entries(entries):
+    """The accepted Constraint entries, in the order PROJECT.md lists them."""
+    return sorted((item for item in entries if item[1].get("constraint")),
+                  key=lambda item: (item[1]["order"], item[1]["id"]))
+
+
 def render(knowledge_dir):
-    """The full text of PROJECT.md for this knowledge directory."""
+    """The full text of PROJECT.md for this knowledge directory, without its fingerprint line."""
     entries = [item for item in _entries(knowledge_dir) if item[1]["status"] == "accepted"]
-    constraints = sorted((item for item in entries if item[1].get("constraint")),
-                         key=lambda item: (item[1]["order"], item[1]["id"]))
+    constraints = _constraint_entries(entries)
     others = [item for item in entries if not item[1].get("constraint")]
 
     out = [HEADER, "## Constraints\n"]
@@ -112,12 +130,56 @@ def render(knowledge_dir):
     return "\n".join(out) + "\n"
 
 
-def generate(knowledge_dir):
-    """Rewrite PROJECT.md in place; return its path."""
+def hand_edits(knowledge_dir):
+    """What a person changed in PROJECT.md since it was generated, one line per change; empty when nothing was.
+
+    A file with no fingerprint line (hand-written before its conversion, or generated before fingerprints
+    existed) counts as unedited: there is no generated text to compare it with. Each Constraint that now differs
+    from what its entry generates names that entry's file, which is where the change belongs.
+    """
+    path = os.path.join(knowledge_dir, "PROJECT.md")
+    if not os.path.isfile(path):
+        return []
+    text = entry.read_text(path).replace("\r\n", "\n")
+    mark = FINGERPRINT.search(text)
+    if mark is None:
+        return []
+    body = text[:mark.start() + 1]
+    if _sha(body) == mark.group(1):
+        return []
+    entries = [item for item in _entries(knowledge_dir) if item[1]["status"] == "accepted"]
+    sources = _constraint_entries(entries)
+    written, generated = constraints_in(body), constraints_in(render(knowledge_dir))
+    changes = []
+    for index, kept in enumerate(written):
+        if index < len(generated) and kept == generated[index]:
+            continue
+        source = f"`{sources[index][0]}`" if index < len(sources) else "no entry (a new line)"
+        changes.append(f"constraint {index + 1} reads {kept[:100]!r} in PROJECT.md; its source is {source}")
+    for index in range(len(written), len(generated)):
+        changes.append(f"constraint {index + 1} ({sources[index][0]}) was removed from PROJECT.md")
+    return changes or ["a section outside the Constraints was changed (repository.md or a reference topic is its source)"]
+
+
+def assert_kept(knowledge_dir):
+    """Raise HandEdited when PROJECT.md holds a hand edit that regenerating it would undo; write nothing."""
+    changes = hand_edits(knowledge_dir)
+    if changes:
+        raise HandEdited(
+            "PROJECT.md was edited by hand after it was generated, and regenerating it would undo the edit. "
+            "Write each change into its source, then regenerate (or regenerate with --discard-hand-edits to drop it):\n  "
+            + "\n  ".join(changes))
+
+
+def generate(knowledge_dir, discard_hand_edits=False):
+    """Rewrite PROJECT.md in place, ending in its fingerprint line; return its path. Raise HandEdited, writing
+    nothing, when a person edited the file since it was generated, unless told to discard the edit."""
+    if not discard_hand_edits:
+        assert_kept(knowledge_dir)
     path = os.path.join(knowledge_dir, "PROJECT.md")
     text = render(knowledge_dir)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(text)
+        handle.write(text + f"<!-- fingerprint sha256:{_sha(text)} -->\n")
     return path
 
 
@@ -134,8 +196,12 @@ def compare(old_text, new_text):
 
 
 def main(argv):
-    if len(argv) == 3 and argv[1] == "generate":
-        print(generate(argv[2]))
+    if len(argv) in (3, 4) and argv[1] == "generate" and argv[3:] in ([], ["--discard-hand-edits"]):
+        try:
+            print(generate(argv[2], discard_hand_edits=len(argv) == 4))
+        except HandEdited as error:
+            print(f"REFUSED {error}")
+            return 1
         return 0
     if len(argv) == 4 and argv[1] == "compare":
         texts = [entry.read_text(path) for path in argv[2:]]
