@@ -4,7 +4,7 @@
   "kind": "lesson",
   "tier": "organisation",
   "status": "accepted",
-  "summary": "Never leave a function, constant, default argument or counter in main sources that only tests rely on, also after a refactor moves production to a new overload",
+  "summary": "Never leave a function, constant, default argument or counter in main sources that only tests rely on, also after a refactor or when a helper is added early for a later task",
   "when": {
     "paths": [
       "**/src/main/**/*.kt",
@@ -16,7 +16,8 @@
       "add a helper for a test",
       "refactor to a new overload",
       "pool buffers",
-      "add a parameter with a default value"
+      "add a parameter with a default value",
+      "add a helper for a later task"
     ]
   },
   "author": "dreaming",
@@ -29,13 +30,16 @@
     },
     {
       "note": "knowledge-store (Photo-Edit-Toolbox), report 2026-12-01-2, organisation candidate: a default argument only tests relied on"
+    },
+    {
+      "note": "knowledge-store (Photo-Edit-Toolbox), report 2026-12-04, updated repository lesson test-only-helpers-stay-in-test-sources: helpers added in advance for a later task ended with only tests calling them; the reviewer blocked it and a fix Worker was needed"
     }
   ],
   "evidence": {
     "repos": 1,
-    "tasks": 6,
+    "tasks": 7,
     "first": "2026-11-17",
-    "last": "2026-12-01"
+    "last": "2026-12-03"
   }
 }
 ---
@@ -44,3 +48,5 @@
 It also happens in a refactor: when production moves to a new overload or a new path, the old function (or a counter only the old path fed) stays behind with tests as its only callers. Before finishing, search the callers of every function you stopped calling and of every new public name, and delete or move what only tests use.
 
 A default argument that only tests rely on is the same thing: a later production caller that omits it silently gets the old behaviour. Make the parameter required and pass it at every test call site.
+
+Do not add a production helper ahead of time for a later task: if the plan changes, only its tests call it. Add a helper in the task whose production code calls it.
