@@ -124,3 +124,96 @@ def test_a_reference_index_written_as_a_table_is_read_too(tmp_path):
     assert topics == 1
     with open(os.path.join(knowledge, "PROJECT.md"), encoding="utf-8") as handle:
         assert "- `reference/run7-facts.md` — screens and navigation — read when a task adds a screen" in handle.read()
+
+
+# A dream pass rebuilt PROJECT.md from the entries and undid a person's edit to it, twice: the owner's
+# "Galaxy A14 only" device ruling, written into the Photo-Edit-Toolbox store's PROJECT.md on 2026-12-03,
+# came back as the old A13 line after P9's pass 2 and P6's pass 1, because its source entry still said A13.
+def converted(tmp_path):
+    knowledge = make(tmp_path)
+    convert.convert(knowledge)
+    return knowledge
+
+
+def project_text(knowledge):
+    with open(os.path.join(knowledge, "PROJECT.md"), encoding="utf-8") as handle:
+        return handle.read()
+
+
+def write_project(knowledge, text, newline="\n"):
+    with open(os.path.join(knowledge, "PROJECT.md"), "w", encoding="utf-8", newline=newline) as handle:
+        handle.write(text)
+
+
+def test_a_generated_file_ends_in_its_fingerprint_and_regenerates_freely(tmp_path):
+    knowledge = converted(tmp_path)
+    first = project_text(knowledge)
+    assert project.FINGERPRINT.search(first)
+    assert project.hand_edits(knowledge) == []
+    project.generate(knowledge)
+    assert project_text(knowledge) == first
+
+
+def test_a_hand_edited_constraint_stops_the_regeneration_and_names_its_entry(tmp_path):
+    knowledge = converted(tmp_path)
+    edited = project_text(knowledge).replace("in `app`.", "in `app` or `core`.")
+    write_project(knowledge, edited)
+    changes = project.hand_edits(knowledge)
+    assert len(changes) == 1
+    assert changes[0].startswith("constraint 2 reads")
+    assert "lessons/" in changes[0] and changes[0].endswith(".md`")
+    try:
+        project.generate(knowledge)
+        raise AssertionError("generate overwrote a hand edit")
+    except project.HandEdited as error:
+        assert "Write each change into its source" in str(error)
+    assert project_text(knowledge) == edited  # nothing written
+
+
+def test_discarding_hand_edits_is_explicit(tmp_path):
+    knowledge = converted(tmp_path)
+    write_project(knowledge, project_text(knowledge).replace("in `app`.", "in `app` or `core`."))
+    project.generate(knowledge, discard_hand_edits=True)
+    assert project.hand_edits(knowledge) == []
+    assert "or `core`" not in project_text(knowledge)
+
+
+def test_line_endings_changed_by_git_are_not_a_hand_edit(tmp_path):
+    knowledge = converted(tmp_path)
+    write_project(knowledge, project_text(knowledge), newline="\r\n")
+    assert project.hand_edits(knowledge) == []
+
+
+def test_a_file_without_a_fingerprint_regenerates(tmp_path):
+    knowledge = converted(tmp_path)
+    write_project(knowledge, project.FINGERPRINT.sub("\n", project_text(knowledge)).replace("in `app`.", "anywhere."))
+    assert project.hand_edits(knowledge) == []
+    project.generate(knowledge)
+    assert project.FINGERPRINT.search(project_text(knowledge))
+
+
+def test_an_edit_outside_the_constraints_is_still_caught(tmp_path):
+    knowledge = converted(tmp_path)
+    write_project(knowledge, project_text(knowledge).replace("Product (real users", "Product (many users"))
+    changes = project.hand_edits(knowledge)
+    assert changes == ["a section outside the Constraints was changed (repository.md or a reference topic is its source)"]
+
+
+def test_filing_a_draft_never_undoes_a_hand_edit(tmp_path):
+    import knowledge as port
+    knowledge = converted(tmp_path)
+    edited = project_text(knowledge).replace("in `app`.", "in `app` or `core`.")
+    write_project(knowledge, edited)
+    draft = os.path.join(tmp_path, "a-new-lesson.md")
+    lessons = sorted(os.listdir(os.path.join(knowledge, "lessons")))
+    meta, body = entry.load(os.path.join(knowledge, "lessons", lessons[0]))
+    meta = dict(meta, id="a-new-lesson", constraint=False, summary="a new lesson", when={"paths": ["app/**"]})
+    meta.pop("order", None)
+    entry.write(draft, meta, body)
+    try:
+        port.add(knowledge, draft)
+        raise AssertionError("add overwrote a hand edit")
+    except project.HandEdited:
+        pass
+    assert not os.path.exists(os.path.join(knowledge, "lessons", "a-new-lesson.md"))
+    assert project_text(knowledge) == edited

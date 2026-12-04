@@ -87,6 +87,7 @@ def add(knowledge_dir, draft_path):
             orders = [m.get("order", 0) for _, m, _ in entry.load_all(os.path.join(knowledge_dir, "lessons"))
                       if m.get("constraint")] if os.path.isdir(os.path.join(knowledge_dir, "lessons")) else []
             meta["order"] = max(orders, default=0) + 1
+    project.assert_kept(knowledge_dir)  # a person's edit to PROJECT.md is never undone by a filed draft
     entry.write(path, meta, body)  # validates; raises before writing anything
     project.generate(knowledge_dir)
     return path, "updated" if exists else "added"
