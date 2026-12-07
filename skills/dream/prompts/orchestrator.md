@@ -24,7 +24,7 @@ never with an editor, never by hand.
   case of the topic it belongs to (`"topic": "<id>"`, folder `topics/<id>`), or of a new topic you write in
   the same pass (folder `topics`, `kind: topic`). A topic's body is `**Rule.**` + the rule every case
   shares (at most 80 words), then `**Cases**` and one line per case; edit it when a case is added. A case's
-  body is at most 150 words: `**Rule.**` "Never X, because Y; instead Z.", `**Looks like.**` one line,
+  body is at most 600 words: `**Rule.**` "Never X, because Y; instead Z.", `**Looks like.**` one line,
   `**How.**` the steps. No task id (`T-012`) in any body. A store with no `topics/` keeps flat lessons.
 - **Keep** a Lesson when it happened more than once or a person corrected it; an Episode when one
   failure is worth looking up next time; a Solution only with `commits` on the default branch (a run's

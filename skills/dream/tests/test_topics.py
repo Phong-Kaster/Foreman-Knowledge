@@ -67,8 +67,12 @@ def test_a_topic_carries_no_trigger_constraint_or_check_and_needs_a_rule():
 
 
 def test_a_case_states_only_its_lesson():
-    long_body = "**Rule.** " + " ".join(["word"] * 150)
-    assert any("over 150" in p for p in entry.validate(*case("c", body=long_body)))
+    # 150 words cut real detail out of the toolbox regroup (a 526-word lesson to 145); the owner raised the
+    # limit to 600 on 2026-12-07. A Brief prints a case's path, not its body, so the limit costs no Brief words.
+    fits = "**Rule.** " + " ".join(["word"] * 590)
+    assert not any("words, over" in p for p in entry.validate(*case("c", body=fits)))
+    long_body = "**Rule.** " + " ".join(["word"] * 600)
+    assert any("over 600" in p for p in entry.validate(*case("c", body=long_body)))
     with_task = "**Rule.** Never X. T-012's first attempt broke it."
     assert any("names task T-012" in p for p in entry.validate(*case("c", body=with_task)))
     assert any("after '**Rule.**'" in p for p in entry.validate(*case("c", body="Never X.")))

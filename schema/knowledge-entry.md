@@ -92,7 +92,7 @@ rule in the body was read by nobody. A topic puts the rule itself in the Brief.
   rule every case shares, at most 80 words, then `**Cases**` and one line per case. It has no `when`,
   `constraint` or `check`: its trigger is the union of its cases' triggers.
 - **A case** is `topics/<topic>/<id>.md`: a lesson with `topic` set, and its own `when`. Its body is at most
-  150 words, starts with `**Rule.**` ("Never X, because Y; instead Z"), then `**Looks like.**` (one line showing
+  600 words (and 4 KB), starts with `**Rule.**` ("Never X, because Y; instead Z"), then `**Looks like.**` (one line showing
   the failure) and `**How.**` (the steps or the command). It names no task id: where a lesson was learned is
   in `sources`, how often in `evidence`, the story in the dream report. A Constraint is never a case.
 - **Recall** prints, for each topic that applies, the topic's path and its rule verbatim, then the paths of

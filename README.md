@@ -513,14 +513,14 @@ Recall used to print one summary line per entry and leave the Worker to open the
 .harness/knowledge/topics/
   notification-permission.md     rule every case shares (≤ 80 words) + cases
   notification-permission/
-    android-13-plus.md           a case: Rule, Looks like, How (≤ 150 words)
+    android-13-plus.md           a case: Rule, Looks like, How (≤ 600 words)
     below-android-13.md
 ```
 
 - A **case** is a lesson with a `topic` field and its own `when`. It states the lesson, never its history: where it was learned is in `sources`, how often in `evidence`, the story in the dream report.
 - **Recall** prints a topic's path and its rule verbatim, then the paths of the cases that matched; the topic file lists the others. Summaries are left out: with them the section grew 3.9 times over 597 recorded Briefs, without them 1.6 times. Only the topic and its matched cases count as used.
 - A task names topics in its `Topics:` line, chosen from `PROJECT.md`'s `## Topics`. A named topic applies even before the task touches a matching file.
-- `entry.py` refuses a rule over 80 words, a case over 150, and a body naming a task id. A store without `topics/` works exactly as before.
+- `entry.py` refuses a rule over 80 words, a case over 600 (and 4 KB, as every entry), and a body naming a task id. A store without `topics/` works exactly as before.
 
 ### 4.7 Scopes: rules that hold only in some apps
 
