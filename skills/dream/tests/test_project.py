@@ -184,6 +184,29 @@ def test_line_endings_changed_by_git_are_not_a_hand_edit(tmp_path):
     assert project.hand_edits(knowledge) == []
 
 
+# Photo-Edit-Toolbox's store, 2026-12-04: the dream pass worked in a fresh checkout, where core.autocrlf=true
+# gave repository.md CRLF line endings. render() pasted it with its 14 carriage returns, the fingerprint was taken
+# over them, git stored the file as LF, and every later add or apply read the unchanged file as a hand edit.
+def test_a_repository_md_with_crlf_line_endings_is_not_a_hand_edit_once_git_stores_it(tmp_path):
+    knowledge = converted(tmp_path)
+    repository = os.path.join(knowledge, "repository.md")
+    with open(repository, encoding="utf-8") as handle:
+        text = handle.read()
+    with open(repository, "w", encoding="utf-8", newline="\r\n") as handle:
+        handle.write(text)
+    project.generate(knowledge)
+    assert "\r" not in project.render(knowledge)
+    write_project(knowledge, project_text(knowledge).replace("\r\n", "\n"))  # as git commits it
+    assert project.hand_edits(knowledge) == []
+
+
+def test_a_wrong_fingerprint_over_text_regeneration_would_not_change_is_not_a_hand_edit(tmp_path):
+    knowledge = converted(tmp_path)
+    write_project(knowledge, project.FINGERPRINT.sub(f"\n<!-- fingerprint sha256:{'0' * 64} -->\n",
+                                                     project_text(knowledge)))
+    assert project.hand_edits(knowledge) == []
+
+
 def test_a_file_without_a_fingerprint_regenerates(tmp_path):
     knowledge = converted(tmp_path)
     write_project(knowledge, project.FINGERPRINT.sub("\n", project_text(knowledge)).replace("in `app`.", "anywhere."))

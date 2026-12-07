@@ -132,7 +132,9 @@ def render(knowledge_dir):
             "One line per Episode, Lesson and Solution; open one when its trigger matches your task.\n"]
     out += [f"- `{rel}` — {meta['kind']} — {meta['summary']} — when {_triggers(meta['when'])}"
             for rel, meta, _ in sorted(others, key=lambda item: item[0])] or ["(none)"]
-    return "\n".join(out) + "\n"
+    # A source checked out with core.autocrlf=true carries CRLF; git stores PROJECT.md as LF, so the fingerprint
+    # must be taken over LF too (Photo-Edit-Toolbox's store, 2026-12-04: 14 carriage returns from repository.md).
+    return ("\n".join(out) + "\n").replace("\r\n", "\n")
 
 
 def hand_edits(knowledge_dir):
@@ -152,9 +154,12 @@ def hand_edits(knowledge_dir):
     body = text[:mark.start() + 1]
     if _sha(body) == mark.group(1):
         return []
+    generated_now = render(knowledge_dir)
+    if body == generated_now:
+        return []  # regenerating changes nothing, so there is no edit to undo (a fingerprint taken over CRLF text)
     entries = [item for item in _entries(knowledge_dir) if item[1]["status"] == "accepted"]
     sources = _constraint_entries(entries)
-    written, generated = constraints_in(body), constraints_in(render(knowledge_dir))
+    written, generated = constraints_in(body), constraints_in(generated_now)
     changes = []
     for index, kept in enumerate(written):
         if index < len(generated) and kept == generated[index]:
