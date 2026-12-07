@@ -4,7 +4,8 @@ PROJECT.md is never edited by hand: it is rebuilt from `.harness/knowledge/` —
   - the Constraints block: every accepted lesson with "constraint": true, verbatim, by "order";
   - every other section (Repository class, Toolchain, commands …): `repository.md`, verbatim;
   - Reference index: one line per `reference/*.md`, from its frontmatter ("summary", "read_when": the words after "read when");
-  - Topics: one line per accepted topic (id, summary, how many cases), for a plan's `Topics:` lines (ADR-062);
+  - Topics: one line per accepted topic (id, summary, how many cases, related topics), for a plan's `Topics:`
+    lines (ADR-062);
   - Knowledge index: one line per accepted, non-constraint entry outside a topic (id, summary, triggers).
 
     python -I project.py generate <knowledge_dir> [--discard-hand-edits]
@@ -98,6 +99,12 @@ def _constraint_entries(entries):
                   key=lambda item: (item[1]["order"], item[1]["id"]))
 
 
+def _related_suffix(meta, accepted):
+    """' · related: a, b' for a topic's links to accepted topics, as recall prints them; '' when none."""
+    related = [name for name in meta.get("related") or [] if name in accepted]
+    return f" · related: {', '.join(related)}" if related else ""
+
+
 def render(knowledge_dir):
     """The full text of PROJECT.md for this knowledge directory, without its fingerprint line."""
     entries = [item for item in _entries(knowledge_dir) if item[1]["status"] == "accepted"]
@@ -127,6 +134,7 @@ def render(knowledge_dir):
                 "One line per topic under `.harness/knowledge/topics/`. Name in a task's `Topics:` line every "
                 "topic whose rule that task must follow; its Worker's Brief then carries the rule.\n"]
         out += [f"- `{meta['id']}` — {meta['summary']} — {cases.get(meta['id'], 0)} case(s)"
+                + _related_suffix(meta, {m['id'] for _, m, _ in topics})
                 for _, meta, _ in sorted(topics, key=lambda item: item[1]["id"])]
     out += ["", "## Knowledge index\n",
             "One line per Episode, Lesson and Solution; open one when its trigger matches your task.\n"]

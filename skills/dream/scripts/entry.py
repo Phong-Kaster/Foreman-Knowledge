@@ -33,6 +33,9 @@ TOPICS = "topics"
 FOLDER_OF_KIND = {"lesson": "lessons", "episode": "episodes", "solution": "solutions"}
 TOPIC_RULE_MAX = 80   # words of a topic's rule, between **Rule.** and **Cases**
 CASE_BODY_MAX = 600   # words of a case's whole body (owner, 2026-12-07; was 150)
+# A topic may name, in "related", the topics a reader of it must also follow: one way, topic to topic, never a
+# case. The Brief prints their ids, not their rules (owner, 2026-12-07, option A). Three is a guess, not measured.
+RELATED_MAX = 3
 RULE_LABEL = "**Rule.**"
 CASES_LABEL = "**Cases**"
 TASK_ID = re.compile(r"\bT-\d{3}\b")  # the engine's task ids: T-001, T-012
@@ -98,7 +101,7 @@ def parse(text):
 
 def dump(meta, body):
     """Render an entry as text: frontmatter keys in schema order, then the body."""
-    order = ["id", "kind", "topic", "tier", "status", "summary", "when", "constraint", "order", "author"]
+    order = ["id", "kind", "topic", "tier", "status", "summary", "related", "when", "constraint", "order", "author"]
     ordered = {key: meta[key] for key in order if key in meta}
     ordered.update({key: value for key, value in meta.items() if key not in ordered})
     return f"{FENCE}\n{json.dumps(ordered, indent=2, ensure_ascii=False)}\n{FENCE}\n{body.strip()}\n"
@@ -251,6 +254,8 @@ def topic_problems(meta, body):
     """The rules a topic or a case must keep (Foreman ADR-062); an empty list for any other entry."""
     problems = []
     kind, topic = meta.get("kind"), meta.get("topic")
+    if "related" in meta:
+        problems += _related_shape(meta)
     if kind == "topic":
         if meta.get("tier") != "repository":
             problems.append("a topic is a repository entry: organisation entries stay grouped by area")
@@ -281,6 +286,40 @@ def topic_problems(meta, body):
         if found:
             problems.append(f"the case names task {found.group(0)}: a lesson states the rule, not where it was "
                             "learned ('sources' records that)")
+    return problems
+
+
+def _related_shape(meta):
+    """The rules a "related" field keeps on its own entry; whether its topics exist is related_problems'."""
+    related = meta["related"]
+    if meta.get("kind") != "topic":
+        return ["only a topic has 'related': a case belongs to one topic, and topics link to topics"]
+    if not (isinstance(related, list) and all(isinstance(name, str) and ID.match(name) for name in related)):
+        return ["'related' is a list of topic ids in kebab-case"]
+    problems = []
+    if len(related) > RELATED_MAX:
+        problems.append(f"'related' names {len(related)} topics, over {RELATED_MAX}: keep the ones a reader of "
+                        "this topic must also follow")
+    if meta.get("id") in related:
+        problems.append("'related' names the topic itself")
+    if len(set(related)) != len(related):
+        problems.append("'related' names a topic twice")
+    return problems
+
+
+def related_problems(metas):
+    """[message] for every link of a live topic to a topic that is not live in `metas` (a retired topic links
+    nowhere, and nothing may link to it). Writers refuse these; recall skips such a link."""
+    live = {meta.get("id") for meta in metas if meta.get("kind") == "topic" and meta.get("status") != "retired"}
+    problems = []
+    for meta in metas:
+        related = meta.get("related")
+        if meta.get("kind") != "topic" or meta.get("status") == "retired" or not isinstance(related, list):
+            continue
+        for name in related:
+            if name not in live:
+                problems.append(f"{meta.get('id')}: related topic {name!r} is not a live topic of this store; "
+                                "point it at the topic that replaced it, or drop it")
     return problems
 
 

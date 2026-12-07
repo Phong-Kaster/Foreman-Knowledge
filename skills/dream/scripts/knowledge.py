@@ -94,6 +94,12 @@ def add(knowledge_dir, draft_path):
             orders = [m.get("order", 0) for _, m, _ in entry.load_all(os.path.join(knowledge_dir, "lessons"))
                       if m.get("constraint")] if os.path.isdir(os.path.join(knowledge_dir, "lessons")) else []
             meta["order"] = max(orders, default=0) + 1
+    if meta.get("related"):
+        others = [m for _, m, _ in entry.store_entries(knowledge_dir) if m.get("id") != meta.get("id")]
+        broken = [problem for problem in entry.related_problems(others + [meta])
+                  if problem.startswith(f"{meta.get('id')}:")]  # this draft's links only
+        if broken:
+            raise entry.EntryError(f"{draft_path}: " + "; ".join(broken))
     project.assert_kept(knowledge_dir)  # a person's edit to PROJECT.md is never undone by a filed draft
     entry.write(path, meta, body)  # validates; raises before writing anything
     project.generate(knowledge_dir, discard_hand_edits=True)  # checked above, before the write

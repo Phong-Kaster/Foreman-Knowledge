@@ -520,6 +520,7 @@ Recall used to print one summary line per entry and leave the Worker to open the
 - A **case** is a lesson with a `topic` field and its own `when`. It states the lesson, never its history: where it was learned is in `sources`, how often in `evidence`, the story in the dream report.
 - **Recall** prints a topic's path and its rule verbatim, then the paths of the cases that matched; the topic file lists the others. Summaries are left out: with them the section grew 3.9 times over 597 recorded Briefs, without them 1.6 times. Only the topic and its matched cases count as used.
 - A task names topics in its `Topics:` line, chosen from `PROJECT.md`'s `## Topics`. A named topic applies even before the task touches a matching file.
+- A topic may link to up to three others in `related`: topics a reader of it must also follow (permission on Android 13+ links to "one permission sheet per session"). One way, topic to topic, never a case. Recall prints their ids on a `Related:` line under the rule, never their rules, and they do not count as used; `PROJECT.md` shows them on the topic's line. `apply` and `add` refuse a link to a topic that is missing or retired, so retiring a topic means repointing every link to it in the same pass.
 - `entry.py` refuses a rule over 80 words, a case over 600 (and 4 KB, as every entry), and a body naming a task id. A store without `topics/` works exactly as before.
 
 ### 4.7 Scopes: rules that hold only in some apps

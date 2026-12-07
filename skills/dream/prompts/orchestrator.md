@@ -26,6 +26,9 @@ never with an editor, never by hand.
   shares (at most 80 words), then `**Cases**` and one line per case; edit it when a case is added. A case's
   body is at most 600 words: `**Rule.**` "Never X, because Y; instead Z.", `**Looks like.**` one line,
   `**How.**` the steps. No task id (`T-012`) in any body. A store with no `topics/` keeps flat lessons.
+  A topic may list in `related` up to 3 other topics whose rule a reader of this one must also follow
+  (one way; never on a case). Retiring or merging a topic: repoint or drop every `related` link to it
+  in the same pass, or `apply` refuses it.
 - **Keep** a Lesson when it happened more than once or a person corrected it; an Episode when one
   failure is worth looking up next time; a Solution only with `commits` on the default branch (a run's
   own commits are not merged when its pass runs: its Solution waits for a later pass).

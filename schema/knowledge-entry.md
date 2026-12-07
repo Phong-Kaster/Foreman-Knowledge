@@ -100,6 +100,11 @@ rule in the body was read by nobody. A topic puts the rule itself in the Brief.
   task's files or error, or when the task names it in its `Topics:` line. A topic takes one of the 8 slots,
   and topics take at most 4.
 - PROJECT.md lists topics under `## Topics`, for the plan to name; their cases are not in the Knowledge index.
+- **`related`** (a topic only, optional): at most 3 topic ids a reader of this topic must also follow, one
+  way. Not the topic itself, no id twice. Every id names a topic of the store that is not retired; `apply` and
+  `add` refuse a pass that leaves a link to a missing or retired topic. Recall prints the ids on a
+  `  Related:` line under the rule (accepted topics only), never their rules; PROJECT.md adds
+  ` · related: …` to the topic's line.
 
 A store with no `topics/` folder behaves exactly as before.
 

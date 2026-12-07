@@ -266,3 +266,70 @@ def test_a_lesson_regrouped_into_a_topic_moves_with_its_history(tmp_path):
     assert (meta["author"], meta["confidence"], meta["sources"]) == ("human", {"used": 7, "helped": 6},
                                                                       [{"session": "s1"}])
     assert "P4 again" not in body
+
+
+# Links between topics (owner, 2026-12-07, option A): a topic names, in "related", up to three topics a reader
+# of it must also follow. One way, topic to topic. The Brief prints their ids after the rule, never their rules.
+
+def links_store(store):
+    notification_store(store)
+    write_topic(store, "permission-sheet-once-per-session", summary="One permission sheet per session")
+    write_topic(store, "notification-opens-a-cold-start", summary="A notification opens a cold start")
+
+
+def test_a_topic_names_up_to_three_other_topics_and_a_case_names_none():
+    assert entry.validate(*topic(related=["a-topic", "b-topic", "c-topic"])) == []
+    assert any("over 3" in p for p in entry.validate(*topic(related=["a", "b", "c", "d"])))
+    assert any("the topic itself" in p for p in entry.validate(*topic(related=["notification-permission"])))
+    assert any("twice" in p for p in entry.validate(*topic(related=["a-topic", "a-topic"])))
+    assert any("list of topic ids" in p for p in entry.validate(*topic(related="a-topic")))
+    assert any("only a topic has 'related'" in p for p in entry.validate(*case("x-case", related=["a-topic"])))
+
+
+def test_recall_prints_the_related_ids_after_the_rule_and_skips_a_topic_not_accepted(tmp_path):
+    store = str(tmp_path)
+    links_store(store)
+    write_topic(store, "draft-topic", status="proposed")
+    write_topic(store, related=["permission-sheet-once-per-session", "draft-topic",
+                                "notification-opens-a-cold-start"])
+    lines = match.render(match.recall_slots(store, paths=["app/notification/Permission.kt"]))
+    assert lines[1].startswith("  Rule: ")
+    assert lines[2] == "  Related: permission-sheet-once-per-session, notification-opens-a-cold-start"
+    assert lines[3].startswith("- `.harness/knowledge/topics/notification-permission/android-13-plus.md`")
+    # Names only: the related topics are not delivered, so the digest does not count them as used.
+    assert not any(line.startswith("- `.harness/knowledge/topics/permission-sheet") for line in lines)
+
+
+def test_project_md_shows_a_topics_links(tmp_path):
+    store = str(tmp_path)
+    links_store(store)
+    write_topic(store, related=["permission-sheet-once-per-session"])
+    assert ("- `notification-permission` — Notifications: check before posting — 2 case(s)"
+            " · related: permission-sheet-once-per-session") in project.render(store)
+
+
+def test_apply_refuses_a_link_to_no_live_topic_and_a_retire_that_leaves_one(tmp_path):
+    store = str(tmp_path)
+    links_store(store)
+    t_meta, t_body = topic(related=["no-such-topic"])
+    with pytest.raises(entry.EntryError, match="'no-such-topic' is not a live topic"):
+        apply.apply(store, {"write": [{"folder": "topics", "meta": t_meta, "body": t_body}]})
+    t_meta, t_body = topic(related=["permission-sheet-once-per-session"])
+    apply.apply(store, {"write": [{"folder": "topics", "meta": t_meta, "body": t_body}]})
+    retire = {"folder": "topics", "id": "permission-sheet-once-per-session", "because": "merged"}
+    with pytest.raises(entry.EntryError, match="not a live topic"):
+        apply.apply(store, {"retire": [retire]})
+    # Retiring it and repointing the link in the same pass is fine.
+    t_meta, t_body = topic(related=["notification-opens-a-cold-start"])
+    apply.apply(store, {"retire": [retire], "write": [{"folder": "topics", "meta": t_meta, "body": t_body}]})
+
+
+def test_add_refuses_a_topic_draft_whose_link_names_no_topic(tmp_path):
+    store = str(tmp_path)
+    links_store(store)
+    draft = tmp_path / "draft.md"
+    draft.write_text(entry.dump(*topic("new-topic", related=["missing-topic"])), encoding="utf-8")
+    with pytest.raises(entry.EntryError, match="'missing-topic' is not a live topic"):
+        knowledge.add(store, str(draft))
+    draft.write_text(entry.dump(*topic("new-topic", related=["notification-permission"])), encoding="utf-8")
+    assert knowledge.add(store, str(draft))[1] == "added"

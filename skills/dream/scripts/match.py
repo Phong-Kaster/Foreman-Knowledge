@@ -14,8 +14,8 @@ beside the organisation's entries (`.harness/org/SCOPES`, written by /foreman fr
 (Foreman ADR-058).
 
 A store kept by topic (Foreman ADR-062) prints, for each topic that applies, its path, its rule verbatim and the
-paths of the cases that matched; the topic file lists its other cases. A task names topics with `--topics`
-(its `Topics:` line); a named topic applies whole.
+paths of the cases that matched, then the ids of its related topics; the topic file lists its other cases. A
+task names topics with `--topics` (its `Topics:` line); a named topic applies whole.
 
     python -I match.py <knowledge_dir> [--org <org_entries_dir>] [--scopes a,b] [--paths FILE ...]
                        [--error-file F] [--topics a,b]
@@ -228,6 +228,8 @@ def recall_slots(knowledge_dir, org_dir=None, paths=(), error="", topics=(), sco
     for name, slot in by_topic.items():
         matched = {rel for rel, _, _ in slot[4]}
         slot[5] = [(rel, meta) for rel, meta in known[name][3] if rel not in matched]
+        if slot[2].get("related"):  # only links to accepted topics reach a Brief; writers refuse the others
+            slot[2] = dict(slot[2], related=[other for other in slot[2]["related"] if other in known])
 
     def key(index_slot):
         index, slot = index_slot
@@ -257,6 +259,8 @@ def render(slots):
     A topic prints its path and rule, a matched case its path only: the rule is what the Worker needs, and
     the summaries made the section 3.9 times as long as the eight lines it replaced (597 toolbox Briefs,
     2026-12-07). Unmatched cases are not printed; the topic file lists them.
+    A topic's "related" ids follow its rule on a `  Related:` line: names only, never their rules (owner,
+    2026-12-07); the Worker opens one when it needs it.
     """
     lines = []
     for slot in slots:
@@ -268,6 +272,8 @@ def render(slots):
         reasons = list(dict.fromkeys(r for _, _, rs in matched for r in rs)) or ["topic named by the task"]
         lines.append(f"- `{rel}` — topic (matched: {'; '.join(reasons)})")
         lines.append(f"  Rule: {entry.topic_rule(body)}")
+        if meta.get("related"):
+            lines.append(f"  Related: {', '.join(meta['related'])}")
         for case_rel, _, case_reasons in matched:
             lines.append(f"- `{case_rel}` — case (matched: {'; '.join(case_reasons)})")
     return lines or ["(no entry matches this task's files or error)"]

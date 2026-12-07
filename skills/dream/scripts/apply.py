@@ -41,8 +41,8 @@ def moved_from(store, decisions):
 
 
 def _store_problems(store, pending, removed):
-    """What the store as a whole would break after this pass: an id held by two files, or a case whose
-    topic exists neither in the store nor in this pass."""
+    """What the store as a whole would break after this pass: an id held by two files, a case whose
+    topic exists neither in the store nor in this pass, or a topic's "related" link to no live topic."""
     final = {}
     if os.path.isdir(store):
         try:
@@ -64,6 +64,7 @@ def _store_problems(store, pending, removed):
     for meta in final.values():
         if meta.get("topic") and meta["topic"] not in topics:
             problems.append(f"{meta.get('id')}: its topic {meta['topic']!r} is neither in the store nor in this pass")
+    problems += entry.related_problems(list(final.values()))  # a retired or merged topic takes its links along
     return problems
 
 
