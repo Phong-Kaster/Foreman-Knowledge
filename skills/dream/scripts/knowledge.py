@@ -96,7 +96,7 @@ def add(knowledge_dir, draft_path):
             meta["order"] = max(orders, default=0) + 1
     project.assert_kept(knowledge_dir)  # a person's edit to PROJECT.md is never undone by a filed draft
     entry.write(path, meta, body)  # validates; raises before writing anything
-    project.generate(knowledge_dir)
+    project.generate(knowledge_dir, discard_hand_edits=True)  # checked above, before the write
     return path, "updated" if exists else "added"
 
 

@@ -207,6 +207,44 @@ def test_a_wrong_fingerprint_over_text_regeneration_would_not_change_is_not_a_ha
     assert project.hand_edits(knowledge) == []
 
 
+# The R1 regroup of that store, 2026-12-07: apply passed its up-front check (the text was what regenerating
+# writes), wrote 107 entries, then generate() checked again, found the old wrong fingerprint over text that no
+# longer matched the new entries, and stopped with the entries written and PROJECT.md stale. add did the same.
+def wrong_fingerprint(knowledge):
+    write_project(knowledge, project.FINGERPRINT.sub(f"\n<!-- fingerprint sha256:{'0' * 64} -->\n",
+                                                     project_text(knowledge)))
+
+
+def a_draft(knowledge, tmp_path, identifier):
+    lessons = sorted(os.listdir(os.path.join(knowledge, "lessons")))
+    meta, body = entry.load(os.path.join(knowledge, "lessons", lessons[0]))
+    meta = dict(meta, id=identifier, constraint=False, summary="a new lesson", when={"paths": ["app/**"]})
+    meta.pop("order", None)
+    return meta, body
+
+
+def test_apply_on_a_store_with_a_wrong_fingerprint_writes_and_regenerates(tmp_path):
+    import apply
+    knowledge = converted(tmp_path)
+    wrong_fingerprint(knowledge)
+    meta, body = a_draft(knowledge, tmp_path, "a-new-lesson")
+    apply.apply(knowledge, {"write": [{"folder": "lessons", "meta": meta, "body": body}]}, date="2026-12-07")
+    assert "lessons/a-new-lesson.md" in project_text(knowledge)
+    assert project.hand_edits(knowledge) == []
+
+
+def test_add_on_a_store_with_a_wrong_fingerprint_writes_and_regenerates(tmp_path):
+    import knowledge as port
+    knowledge = converted(tmp_path)
+    wrong_fingerprint(knowledge)
+    meta, body = a_draft(knowledge, tmp_path, "a-new-lesson")
+    draft = os.path.join(tmp_path, "a-new-lesson.md")
+    entry.write(draft, meta, body)
+    port.add(knowledge, draft)
+    assert "lessons/a-new-lesson.md" in project_text(knowledge)
+    assert project.hand_edits(knowledge) == []
+
+
 def test_a_file_without_a_fingerprint_regenerates(tmp_path):
     knowledge = converted(tmp_path)
     write_project(knowledge, project.FINGERPRINT.sub("\n", project_text(knowledge)).replace("in `app`.", "anywhere."))

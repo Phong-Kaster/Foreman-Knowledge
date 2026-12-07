@@ -172,7 +172,7 @@ def apply(store, decisions, repository="this repository", date=None):
     for path in moved_from(store, decisions):
         if os.path.exists(path):
             os.remove(path)
-    project.generate(store)
+    project.generate(store, discard_hand_edits=True)  # checked above, before any write; the entries changed since
     text = report(writes, decisions, repository)
     date = date or datetime.date.today().isoformat()
     os.makedirs(os.path.join(store, "dreaming"), exist_ok=True)
