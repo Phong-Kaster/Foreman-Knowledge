@@ -11,8 +11,8 @@ Foreman changing, as long as the three commands keep their meaning.
 
     python -I knowledge.py recall <knowledge_dir> [--org <dir>] [--scopes a,b] [--paths FILE ...]
                                   [--error-file F] [--topics a,b]
-        In a store kept by topic (Foreman ADR-062), each topic that applies prints its rule verbatim, then
-        the cases that matched, then its other cases indented; `--topics` (the task's `Topics:` line) makes a
+        In a store kept by topic (Foreman ADR-062), each topic that applies prints its path and rule verbatim,
+        then the paths of the cases that matched; `--topics` (the task's `Topics:` line) makes a
         topic apply whole. At most 4 topics, each one slot of the 8.
         The summary line of each entry that applies to a task: its files match an entry's
         `when.paths`, or its error contains an entry's `when.errors` text. Repository and organisation,

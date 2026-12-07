@@ -84,13 +84,13 @@
     below-android-13.md</code></pre>
         <ul data-lang="vi">
           <li>Một <strong>trường hợp</strong> (case) là một lesson có trường <code>topic</code> và <code>when</code> riêng. Nó chỉ nêu bài học, không kể lịch sử: học từ đâu nằm ở <code>sources</code>, bao nhiêu lần ở <code>evidence</code>, câu chuyện ở báo cáo dream.</li>
-          <li><strong>Recall</strong> in nguyên văn quy tắc của chủ đề, rồi các trường hợp khớp, rồi các trường hợp còn lại thụt lề. Chỉ chủ đề và các trường hợp khớp được tính là đã dùng.</li>
+          <li><strong>Recall</strong> in đường dẫn và nguyên văn quy tắc của chủ đề, rồi đường dẫn các trường hợp khớp; file chủ đề liệt kê các trường hợp còn lại. Không in tóm tắt: có tóm tắt thì phần này dài gấp 3,9 lần trên 597 Brief đã ghi, bỏ đi thì còn 1,6 lần. Chỉ chủ đề và các trường hợp khớp được tính là đã dùng.</li>
           <li>Task ghi chủ đề vào dòng <code>Topics:</code>, chọn từ mục <code>## Topics</code> của <code>PROJECT.md</code>. Chủ đề được nêu tên áp dụng ngay cả khi task chưa chạm file nào khớp.</li>
           <li><code>entry.py</code> từ chối quy tắc quá 80 từ, trường hợp quá 150 từ, và thân bài nêu mã task. Kho không có <code>topics/</code> vẫn chạy y như trước.</li>
         </ul>
         <ul data-lang="en">
           <li>A <strong>case</strong> is a lesson with a <code>topic</code> field and its own <code>when</code>. It states the lesson, never its history: where it was learned is in <code>sources</code>, how often in <code>evidence</code>, the story in the dream report.</li>
-          <li><strong>Recall</strong> prints a topic's rule verbatim, then the cases that matched, then the other cases indented. Only the topic and its matched cases count as used.</li>
+          <li><strong>Recall</strong> prints a topic's path and its rule verbatim, then the paths of the cases that matched; the topic file lists the others. Summaries are left out: with them the section grew 3.9 times over 597 recorded Briefs, without them 1.6 times. Only the topic and its matched cases count as used.</li>
           <li>A task names topics in its <code>Topics:</code> line, chosen from <code>PROJECT.md</code>'s <code>## Topics</code>. A named topic applies even before the task touches a matching file.</li>
           <li><code>entry.py</code> refuses a rule over 80 words, a case over 150, and a body naming a task id. A store without <code>topics/</code> works exactly as before.</li>
         </ul>

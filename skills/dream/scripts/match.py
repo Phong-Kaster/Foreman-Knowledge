@@ -13,9 +13,9 @@ beside the organisation's entries (`.harness/org/SCOPES`, written by /foreman fr
 `~/.foreman/config.json`), or `--scopes`. No file means no scopes: only unscoped entries reach it
 (Foreman ADR-058).
 
-A store kept by topic (Foreman ADR-062) prints, for each topic that applies, its rule verbatim and its cases:
-the ones that matched as entries, the others indented for the Worker to open. A task names topics with
-`--topics` (its `Topics:` line); a named topic applies whole.
+A store kept by topic (Foreman ADR-062) prints, for each topic that applies, its path, its rule verbatim and the
+paths of the cases that matched; the topic file lists its other cases. A task names topics with `--topics`
+(its `Topics:` line); a named topic applies whole.
 
     python -I match.py <knowledge_dir> [--org <org_entries_dir>] [--scopes a,b] [--paths FILE ...]
                        [--error-file F] [--topics a,b]
@@ -252,8 +252,11 @@ def render(slots):
     """The lines recall prints for a Brief.
 
     Only lines that start with "- `" at the left margin name what the Brief delivers: an entry, a topic,
-    and the cases of a topic that matched. The digest counts those as used (digest.RECALLED); a topic's
-    other cases are indented, listed for the Worker to open, and not counted.
+    and the cases of a topic that matched. The digest counts those as used (digest.RECALLED).
+
+    A topic prints its path and rule, a matched case its path only: the rule is what the Worker needs, and
+    the summaries made the section 3.9 times as long as the eight lines it replaced (597 toolbox Briefs,
+    2026-12-07). Unmatched cases are not printed; the topic file lists them.
     """
     lines = []
     for slot in slots:
@@ -263,13 +266,10 @@ def render(slots):
             continue
         _, rel, meta, body, matched, others = slot
         reasons = list(dict.fromkeys(r for _, _, rs in matched for r in rs)) or ["topic named by the task"]
-        lines.append(f"- `{rel}` — topic — {meta['summary']} (matched: {'; '.join(reasons)})")
+        lines.append(f"- `{rel}` — topic (matched: {'; '.join(reasons)})")
         lines.append(f"  Rule: {entry.topic_rule(body)}")
-        for case_rel, case_meta, case_reasons in matched:
-            lines.append(f"- `{case_rel}` — case — {case_meta['summary']} (matched: {'; '.join(case_reasons)})")
-        if others:
-            lines.append("  Other cases, open one if it fits:")
-            lines += [f"    · {case_meta['summary']} → `{case_rel}`" for case_rel, case_meta in others]
+        for case_rel, _, case_reasons in matched:
+            lines.append(f"- `{case_rel}` — case (matched: {'; '.join(case_reasons)})")
     return lines or ["(no entry matches this task's files or error)"]
 
 

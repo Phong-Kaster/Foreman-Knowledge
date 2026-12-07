@@ -103,17 +103,21 @@ def notification_store(store):
     write_lesson(store, "flat-lesson", {"paths": ["**/notification/*.kt"]})
 
 
-def test_a_matched_case_brings_its_topic_rule_and_lists_the_other_cases(tmp_path):
+# Replayed over 597 recorded toolbox Briefs, 2026-12-07: printing each topic's summary, each matched case's
+# summary and the unmatched cases made the section 3.9 times as long as the eight summary lines it replaced
+# (295 -> 1150 words). The owner chose the rule and the paths only: the topic file lists its other cases.
+def test_a_matched_case_brings_its_topic_rule_and_only_the_paths(tmp_path):
     store = str(tmp_path)
     notification_store(store)
     lines = match.render(match.recall_slots(store, paths=["app/notification/Permission.kt"]))
-    assert lines[0].startswith("- `.harness/knowledge/topics/notification-permission.md` — topic — ")
+    assert lines[0] == ("- `.harness/knowledge/topics/notification-permission.md` — topic "
+                        "(matched: path app/notification/Permission.kt)")
     assert lines[1] == "  Rule: Check the permission before posting; ask at most once per session."
-    assert lines[2].startswith("- `.harness/knowledge/topics/notification-permission/android-13-plus.md` — case")
-    assert lines[3] == "  Other cases, open one if it fits:"
-    assert lines[4] == ("    · below android 13 → "
-                        "`.harness/knowledge/topics/notification-permission/below-android-13.md`")
-    assert lines[5].startswith("- `.harness/knowledge/lessons/flat-lesson.md` — lesson — ")
+    assert lines[2] == ("- `.harness/knowledge/topics/notification-permission/android-13-plus.md` — case "
+                        "(matched: path app/notification/Permission.kt)")
+    assert lines[3].startswith("- `.harness/knowledge/lessons/flat-lesson.md` — lesson — ")
+    assert len(lines) == 4
+    assert not any("below-android-13" in line for line in lines)  # an unmatched case is not printed
 
 
 def test_a_topic_the_task_names_applies_whole_without_a_matching_file(tmp_path):
@@ -122,9 +126,8 @@ def test_a_topic_the_task_names_applies_whole_without_a_matching_file(tmp_path):
     assert match.render(match.recall_slots(store, paths=["README.md"])) == [
         "(no entry matches this task's files or error)"]
     lines = match.render(match.recall_slots(store, paths=["README.md"], topics=["notification-permission"]))
-    assert "(matched: topic named by the task)" in lines[0]
-    assert lines[2] == "  Other cases, open one if it fits:"
-    assert len(lines) == 5  # both cases listed, neither delivered as matched
+    assert lines[0].endswith("— topic (matched: topic named by the task)")
+    assert len(lines) == 2  # the topic and its rule; no case matched
     # An unknown topic name is ignored rather than failing the dispatch.
     assert match.recall_slots(store, paths=[], topics=["no-such-topic"]) == []
 

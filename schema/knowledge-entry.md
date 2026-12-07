@@ -95,8 +95,8 @@ rule in the body was read by nobody. A topic puts the rule itself in the Brief.
   150 words, starts with `**Rule.**` ("Never X, because Y; instead Z"), then `**Looks like.**` (one line showing
   the failure) and `**How.**` (the steps or the command). It names no task id: where a lesson was learned is
   in `sources`, how often in `evidence`, the story in the dream report. A Constraint is never a case.
-- **Recall** prints, for each topic that applies, the topic's line and its rule verbatim, then the cases that
-  matched, then the other cases indented for the Worker to open. A topic applies when a case matches the
+- **Recall** prints, for each topic that applies, the topic's path and its rule verbatim, then the paths of
+  the cases that matched; the topic file lists the others. A topic applies when a case matches the
   task's files or error, or when the task names it in its `Topics:` line. A topic takes one of the 8 slots,
   and topics take at most 4.
 - PROJECT.md lists topics under `## Topics`, for the plan to name; their cases are not in the Knowledge index.
