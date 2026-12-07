@@ -10,7 +10,8 @@ decides. Prefer recall: list a candidate the orchestrator may drop rather than d
 1. The Steering File `DREAMING.md` — what matters, what to ignore. It outranks this prompt.
 2. The store's `PROJECT.md` — its Constraints and its Knowledge index — so you propose an **edit** or a
    **merge** of an entry that exists instead of adding a duplicate. Open an entry under `lessons/`,
-   `episodes/` or `solutions/` only when you need its body.
+   `episodes/`, `solutions/` or `topics/` only when you need its body. When PROJECT.md lists `## Topics`,
+   name the topic each lesson finding belongs to (`topic`), or propose a new one.
 3. Your digests (JSON, one per session). Fields: `kind` (engine or interactive), `branches`,
    `human_turns` (what the person typed — corrections are the strongest signal), `errors` (clusters:
    `key`, `count`, `agents`, `refusal`, `sample`, `uuid`, `agent`), `files_written`, `knowledge_read`,
@@ -64,10 +65,11 @@ Only this JSON, nothing before or after it:
       "change": "add | edit | merge | retire | confidence",
       "entry": "kebab-case-id (new or existing)",
       "kind": "episode | lesson | solution",
+      "topic": "the topic id this lesson belongs to, when the store has topics; else omit",
       "tier": "repository | organisation",
       "summary": "one line",
       "when": {"errors": [], "paths": [], "tasks": []},
-      "body": "the full proposed body, or for edit/merge the new body",
+      "body": "the full proposed body, or for edit/merge the new body: the rule, never a log of the times it was broken",
       "merge_with": ["ids, for merge"],
       "commits": ["SHAs, for a solution"],
       "cites": ["path:line"],

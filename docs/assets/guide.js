@@ -192,7 +192,13 @@
       "file": "delivery.html",
       "vi": "Knowledge đến Worker như thế nào",
       "en": "How Knowledge reaches a Worker",
-      "sections": []
+      "sections": [
+        [
+          "topics",
+          "Chủ đề: quy tắc trong brief",
+          "Topics: the rule in the Brief"
+        ]
+      ]
     },
     {
       "file": "confidence.html",

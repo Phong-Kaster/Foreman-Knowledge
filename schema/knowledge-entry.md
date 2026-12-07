@@ -3,7 +3,7 @@
 One entry is one markdown file: a frontmatter block, then a short body. The same shape is used in
 both tiers — `entries/<area>/<id>.md` here (Organisation Knowledge) and
 `.harness/knowledge/{lessons,episodes,solutions}/<id>.md` in a consumer repository (Repository
-Knowledge). Foreman reads entries in this shape; this file is the source of truth for it (ADR-050).
+Knowledge), where lessons may also be kept by topic: `topics/<topic>.md` and `topics/<topic>/<id>.md` (see Topics). Foreman reads entries in this shape; this file is the source of truth for it (ADR-050).
 
 The frontmatter is a **JSON object** between two `---` lines. JSON is valid YAML, so any YAML reader
 accepts it, and the scripts parse it with Python's standard library alone — no dependency to install.
@@ -38,11 +38,12 @@ because the build stops at the first non-exhaustive `when`; instead grep the enu
 | Field | Required | Values | Meaning |
 |---|---|---|---|
 | `id` | yes | kebab-case, unique in its store, never reused | the file name without `.md` |
-| `kind` | yes | `episode` · `lesson` · `solution` | what happened once · what many episodes add up to · how recurring work is done well |
+| `kind` | yes | `episode` · `lesson` · `solution` · `topic` | what happened once · what many episodes add up to · how recurring work is done well · the rule a group of lessons shares (see Topics) |
+| `topic` | a case only | the id of a topic in the same store | makes a repository lesson a case of that topic; it lives in `topics/<topic>/` |
 | `tier` | yes | `repository` · `organisation` | where it lives |
 | `status` | yes | `proposed` · `accepted` · `retired` | only `accepted` entries reach an agent |
 | `summary` | yes | one line, ≤ 200 characters | the only part every agent sees before deciding to open the entry |
-| `when` | yes, unless `constraint` | object of `errors` · `paths` · `tasks`, each a list of strings; at least one non-empty | the triggers that recall it: an error text, a file glob, a kind of task |
+| `when` | yes, unless `constraint` or a topic | object of `errors` · `paths` · `tasks`, each a list of strings; at least one non-empty | the triggers that recall it: an error text, a file glob, a kind of task |
 | `author` | yes | `dreaming` · `engine` · `human` | who wrote this version |
 | `constraint` | lessons only | `true` | injected verbatim into every Worker Brief (Foreman ADR-016); needs no `when` |
 | `order` | constraints only | integer | position in the generated Constraints block |
@@ -81,9 +82,31 @@ Give a scope only when the rule is about a part some apps lack. A rule about how
 or document holds everywhere and has none. Reuse a scope already in use before inventing one. An edit
 by the organisation pass keeps the scope an entry has unless it names another (`entry.keep_owner`).
 
+## Topics
+
+A repository store may keep its lessons by topic (Foreman ADR-062). Measured on the Photo-Edit-Toolbox runs,
+Workers opened 6 of the 2219 entries their Briefs listed: what reached a Worker was the summary line, and the
+rule in the body was read by nobody. A topic puts the rule itself in the Brief.
+
+- **A topic** is `topics/<topic>.md`, `kind: topic`, repository tier. Its body is `**Rule.**` followed by the
+  rule every case shares, at most 80 words, then `**Cases**` and one line per case. It has no `when`,
+  `constraint` or `check`: its trigger is the union of its cases' triggers.
+- **A case** is `topics/<topic>/<id>.md`: a lesson with `topic` set, and its own `when`. Its body is at most
+  150 words, starts with `**Rule.**` ("Never X, because Y; instead Z"), then `**Looks like.**` (one line showing
+  the failure) and `**How.**` (the steps or the command). It names no task id: where a lesson was learned is
+  in `sources`, how often in `evidence`, the story in the dream report. A Constraint is never a case.
+- **Recall** prints, for each topic that applies, the topic's line and its rule verbatim, then the cases that
+  matched, then the other cases indented for the Worker to open. A topic applies when a case matches the
+  task's files or error, or when the task names it in its `Topics:` line. A topic takes one of the 8 slots,
+  and topics take at most 4.
+- PROJECT.md lists topics under `## Topics`, for the plan to name; their cases are not in the Knowledge index.
+
+A store with no `topics/` folder behaves exactly as before.
+
 ## Body
 
-- A **lesson** is the instruction it implies: "**Never** X, because Y; instead Z."
+- A **lesson** is the instruction it implies: "**Never** X, because Y; instead Z." It states the lesson, not
+  the history of meeting it: a repeat adds to `evidence` and `sources`, and goes in the dream report.
 - An **episode** is a short story: the task, what was tried, what failed, what fixed it.
 - A **solution** is numbered steps naming the files they touch.
 

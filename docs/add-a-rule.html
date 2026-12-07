@@ -111,8 +111,8 @@ like content = { … }; never someComposable { … }.</code></pre>
           <p data-lang="en">Commit, push, open a pull request and merge it.</p></div></div>
 
         <div class="callout">
-          <p data-lang="vi"><strong>Khi nào có hiệu lực:</strong> ở lần khởi động Foreman kế tiếp, lúc nó ghim <code>main</code> mới nhất của repo này. Từ đó, mọi Worker có task đụng vào file khớp sẽ nhận dòng tóm tắt của quy tắc trong brief.</p>
-          <p data-lang="en"><strong>When it takes effect:</strong> at the next Foreman launch, which pins the latest <code>main</code> of this repository. From then on, every Worker whose task touches matching files gets the rule's summary in its brief.</p>
+          <p data-lang="vi"><strong>Khi nào có hiệu lực:</strong> ở lần khởi động Foreman kế tiếp, lúc nó ghim <code>main</code> mới nhất của repo này. Từ đó, mọi Worker có task đụng vào file khớp sẽ nhận dòng tóm tắt của quy tắc trong brief (ở kho của repo xếp theo chủ đề thì nhận chính quy tắc của chủ đề, xem <a href="delivery.html#topics">Chủ đề</a>).</p>
+          <p data-lang="en"><strong>When it takes effect:</strong> at the next Foreman launch, which pins the latest <code>main</code> of this repository. From then on, every Worker whose task touches matching files gets the rule's summary in its brief (in a consumer store kept by topic, the topic's rule itself: see <a href="delivery.html#topics">Topics</a>).</p>
         </div>
         <p data-lang="vi"><strong>Muốn ép buộc chứ không chỉ nhắc?</strong> Lời nhắc có thể bị lờ đi. Để làm build fail, quy tắc cần một <code>"check"</code>: một hàm nhỏ trong <code>skills/dream/scripts/checks.py</code> tìm vi phạm trong các dòng Worker thêm vào (bốn check hiện có là ví dụ). Đó là code, nên đi kèm test, trong một pull request riêng.</p>
         <p data-lang="en"><strong>Want it enforced, not just reminded?</strong> A reminder can be ignored. To fail the compile step instead, the rule needs a <code>"check"</code>: a small function in <code>skills/dream/scripts/checks.py</code> that finds the violation in the lines a Worker adds (the four existing ones are examples). That is code, so it comes with tests, in its own pull request.</p>
@@ -123,7 +123,7 @@ like content = { … }; never someComposable { … }.</code></pre>
     <footer class="pagefoot">
       <p data-lang="vi">Trang này là một bản trình bày song song của <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README vẫn là nguồn sự thật. Theo quy ước, mỗi khi README.md đổi, trang này được cập nhật theo trong cùng một commit.</p>
       <p data-lang="en">This page is a parallel presentation of <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README stays the source of truth. By convention, whenever README.md changes, this page is updated alongside it in the same commit.</p>
-      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 02-12-2026.</span><span data-lang="en">last synced with README on 2026-12-02.</span></p>
+      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 07-12-2026.</span><span data-lang="en">last synced with README on 2026-12-07.</span></p>
     </footer>
   </main>
 

@@ -27,7 +27,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import entry  # noqa: E402
 import match  # noqa: E402
 
-FOLDERS = ("lessons", "episodes", "solutions")
 RETIRE_USED, RETIRE_HELPED = 5, 0.30
 
 
@@ -62,30 +61,29 @@ def score(knowledge_dir, digests, date=None):
     """{'confidence': [{folder, id, used, helped, date}], 'retire_candidates': [...]}"""
     date = date or datetime.date.today().isoformat()
     updates, candidates = [], []
-    for folder in FOLDERS:
-        path = os.path.join(knowledge_dir, folder)
-        if not os.path.isdir(path):
+    for rel, meta, _ in entry.store_entries(knowledge_dir):
+        # A topic has no triggers of its own: its cases are scored, each by its own `when` (ADR-062).
+        if meta.get("status") != "accepted" or meta["kind"] == "topic":
             continue
-        for file_path, meta, _ in entry.load_all(path):
-            if meta.get("status") != "accepted":
-                continue
-            name = os.path.basename(file_path)
-            used = helped = 0
-            for digest in digests:
-                if _used(meta, name, digest):
-                    used += 1
-                    helped += 0 if _failed(meta, digest) else 1
-            if not used:
-                continue
-            updates.append({"folder": folder, "id": meta["id"], "used": used, "helped": helped, "date": date})
-            before = meta.get("confidence") or {}
-            total_used = before.get("used", 0) + used
-            total_helped = before.get("helped", 0) + helped
-            if total_used >= RETIRE_USED and total_helped / total_used < RETIRE_HELPED:
-                candidates.append({"folder": folder, "id": meta["id"], "used": total_used,
-                                   "helped": total_helped,
-                                   "why": f"used {total_used} times, helped {total_helped} "
-                                          f"({total_helped / total_used:.0%} < {RETIRE_HELPED:.0%})"})
+        folder, name = os.path.dirname(rel), os.path.basename(rel)
+        used = helped = 0
+        for digest in digests:
+            if _used(meta, name, digest):
+                used += 1
+                helped += 0 if _failed(meta, digest) else 1
+        if not used:
+            continue
+        updates.append({"folder": folder, "id": meta["id"], "used": used, "helped": helped, "date": date})
+        before = meta.get("confidence") or {}
+        total_used = before.get("used", 0) + used
+        total_helped = before.get("helped", 0) + helped
+        if total_used >= RETIRE_USED and total_helped / total_used < RETIRE_HELPED:
+            # The evidence goes with it: a rule that is right but keeps being broken looks the same as a
+            # wrong one by these two numbers alone, and wants a check, not a retirement (ADR-062).
+            candidates.append({"folder": folder, "id": meta["id"], "used": total_used,
+                               "helped": total_helped, "evidence": meta.get("evidence") or {},
+                               "why": f"used {total_used} times, helped {total_helped} "
+                                      f"({total_helped / total_used:.0%} < {RETIRE_HELPED:.0%})"})
     return {"confidence": updates, "retire_candidates": candidates}
 
 

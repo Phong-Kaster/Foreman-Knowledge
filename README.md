@@ -271,7 +271,7 @@ Claude checks whether an entry already says it (then it proposes an edit instead
    ```
 5. Commit, push, open a pull request and merge it.
 
-**When it takes effect:** at the next Foreman launch, which pins the latest `main`. From then on, every Worker whose task touches matching files gets the rule's summary in its Brief.
+**When it takes effect:** at the next Foreman launch, which pins the latest `main`. From then on, every Worker whose task touches matching files gets the rule's summary in its Brief (in a consumer store kept by topic, the topic's rule itself: see [Topics](#topics-the-rule-in-the-brief-not-its-title)).
 
 **Want it enforced, not just reminded?** A reminder can be ignored. To fail the compile step instead, the rule needs a `"check"`: a small function in `skills/dream/scripts/checks.py` that finds the violation in the lines a Worker adds (the four existing ones are examples). That is code, so it comes with tests, in its own pull request.
 
@@ -501,9 +501,26 @@ The four commands ([ADR-051](https://github.com/Phong-Kaster/Foreman/blob/main/d
 | Command | Used for |
 |---|---|
 | `constraints` | Every repository Constraint, verbatim and in order: the block every Worker Brief carries. |
-| `recall` | The summary line of each entry that applies to a task: its files match `when.paths`, or its error contains a `when.errors` text. Repository and organisation, best first: an error match, then this repository, then the narrowest matching glob (`**/*ViewModel.kt` before `**/*.kt`), then an entry no check enforces, then what helped most. At most 8. |
+| `recall` | The summary line of each entry that applies to a task: its files match `when.paths`, or its error contains a `when.errors` text. Repository and organisation, best first: an error match, then this repository, then the narrowest matching glob (`**/*ViewModel.kt` before `**/*.kt`), then an entry no check enforces, then what helped most. At most 8. In a store kept by topic, a topic that applies prints its rule verbatim and its cases, and `--topics` (the task's `Topics:` line) makes a topic apply whole; at most 4 of the 8 are topics. |
 | `add` | Files an entry the engine drafted during a run (repository tier only), validated first. |
 | `check` | Runs the check of every entry whose `when.paths` match a changed file, on the added lines only. |
+
+#### Topics: the rule in the Brief, not its title
+
+Recall used to print one summary line per entry and leave the Worker to open the file for the rule. On the Photo-Edit-Toolbox runs Workers opened 6 of the 2219 entries their Briefs listed, and the bodies were mostly a log of the times the rule had been broken. A repository store can keep its lessons by topic ([Foreman ADR-062](https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-062-knowledge-is-kept-by-topic-a-lesson-states-only-its-rule-and-the-runtime-recalls-it-for-every-worker.md)):
+
+```text
+.harness/knowledge/topics/
+  notification-permission.md     rule every case shares (≤ 80 words) + cases
+  notification-permission/
+    android-13-plus.md           a case: Rule, Looks like, How (≤ 150 words)
+    below-android-13.md
+```
+
+- A **case** is a lesson with a `topic` field and its own `when`. It states the lesson, never its history: where it was learned is in `sources`, how often in `evidence`, the story in the dream report.
+- **Recall** prints a topic's rule verbatim, then the cases that matched, then the other cases indented. Only the topic and its matched cases count as used.
+- A task names topics in its `Topics:` line, chosen from `PROJECT.md`'s `## Topics`. A named topic applies even before the task touches a matching file.
+- `entry.py` refuses a rule over 80 words, a case over 150, and a body naming a task id. A store without `topics/` works exactly as before.
 
 ### 4.7 Scopes: rules that hold only in some apps
 
@@ -521,7 +538,7 @@ Some organisation knowledge is true in every app that has a certain part, and me
 - **used** — a session's Worker Brief recalled it, a session opened it, or a session wrote a file its `when.paths` match;
 - **helped** — it was used, and that session shows none of the entry's own failures (no error with its `when.errors` text, no check violation tagged with its id).
 
-An entry used at least **5** times that helped in less than **30%** of them becomes a **retire candidate**. The orchestrator decides: the failures may be a new problem at the same code, not the entry being wrong.
+An entry used at least **5** times that helped in less than **30%** of them becomes a **retire candidate**, shown to the orchestrator with its `evidence`. The orchestrator decides: the failures may be a new problem at the same code, not the entry being wrong, or a right rule broken again while it was in the Brief, which wants a check rather than a retirement.
 
 An entry is retired (`status: retired`, with `retired_because`) only when:
 

@@ -13,8 +13,12 @@ beside the organisation's entries (`.harness/org/SCOPES`, written by /foreman fr
 `~/.foreman/config.json`), or `--scopes`. No file means no scopes: only unscoped entries reach it
 (Foreman ADR-058).
 
+A store kept by topic (Foreman ADR-062) prints, for each topic that applies, its rule verbatim and its cases:
+the ones that matched as entries, the others indented for the Worker to open. A task names topics with
+`--topics` (its `Topics:` line); a named topic applies whole.
+
     python -I match.py <knowledge_dir> [--org <org_entries_dir>] [--scopes a,b] [--paths FILE ...]
-                       [--error-file F]
+                       [--error-file F] [--topics a,b]
 """
 import argparse
 import os
@@ -23,9 +27,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import entry  # noqa: E402
-
-FOLDERS = ("lessons", "episodes", "solutions")
-
 
 def glob_regex(pattern):
     """A path glob as a regex: '**/' any directories (or none), '*' within one segment, '?' one char."""
@@ -73,11 +74,8 @@ def matches(meta, paths, error):
 
 
 def _candidates(knowledge_dir, org_dir):
-    for folder in FOLDERS:
-        path = os.path.join(knowledge_dir, folder)
-        if os.path.isdir(path):
-            for file_path, meta, _ in entry.load_all(path):
-                yield f".harness/knowledge/{folder}/{os.path.basename(file_path)}", meta
+    for rel, meta, _ in entry.store_entries(knowledge_dir):
+        yield f".harness/knowledge/{rel}", meta
     if org_dir and os.path.isdir(org_dir):
         for file_path, meta, _ in entry.load_all(org_dir):
             rel = os.path.relpath(file_path, org_dir).replace("\\", "/")
@@ -111,6 +109,13 @@ def in_scope(meta, scopes):
     """True when the entry reaches a repository with these scopes: it has no scope, or shares one."""
     wanted = meta.get("scope")
     return not wanted or bool({name.lower() for name in wanted} & set(scopes))
+
+
+def parse_topics(text):
+    """The topic ids a task named (its `Topics:` line): separated by commas or spaces, backticks dropped;
+    '-' alone means none."""
+    names = [name.strip("`").lower() for name in re.split(r"[,\s]+", text or "")]
+    return [name for name in names if name and name != "-"]
 
 
 RECALL_LIMIT = 8  # a Brief carries at most this many recalled entries; a long Brief gets skimmed
@@ -178,6 +183,96 @@ def recall(knowledge_dir, org_dir=None, paths=(), error="", include_constraints=
     return found if limit is None else found[:limit]
 
 
+TOPIC_LIMIT = 4  # at most this many of the RECALL_LIMIT slots go to topics (Foreman ADR-062)
+
+
+def _topics(knowledge_dir):
+    """{topic id: (rel, meta, body, [(case rel, case meta)])} for the accepted topics of a store."""
+    entries = entry.store_entries(knowledge_dir) if os.path.isdir(knowledge_dir) else []
+    topics = {meta["id"]: (f".harness/knowledge/{rel}", meta, body, []) for rel, meta, body in entries
+              if meta["kind"] == "topic" and meta["status"] == "accepted"}
+    for rel, meta, _ in entries:
+        if meta.get("topic") in topics and meta["status"] == "accepted" and not meta.get("constraint"):
+            topics[meta["topic"]][3].append((f".harness/knowledge/{rel}", meta))
+    return topics
+
+
+def recall_slots(knowledge_dir, org_dir=None, paths=(), error="", topics=(), scopes=None):
+    """What a Brief's Recalled knowledge section carries, best first: a list of slots, at most RECALL_LIMIT.
+
+    A slot is ("entry", rel, meta, reasons) for an entry outside any topic, or
+    ("topic", rel, meta, body, matched, others) for a topic: `matched` the cases that apply,
+    [(rel, meta, reasons)]; `others` its other cases, [(rel, meta)]. A topic applies when one of its cases
+    matches the task's files or error, or when the task names it (`topics`, from its `Topics:` line). A topic
+    and its matched cases take one slot, and topics take at most TOPIC_LIMIT. Order: an error match first,
+    then the topics the task named, then the rest as `recall` ranks them.
+    """
+    known = _topics(knowledge_dir)
+    named = [name for name in dict.fromkeys(topics) if name in known]
+    slots, by_topic = [], {}
+    for rel, meta, reasons in recall(knowledge_dir, org_dir, paths, error, limit=None, scopes=scopes):
+        topic = meta.get("topic") if meta.get("topic") in known else None
+        if topic is None:
+            slots.append(["entry", rel, meta, reasons])
+        elif topic in by_topic:
+            by_topic[topic][4].append((rel, meta, reasons))
+        else:
+            t_rel, t_meta, t_body, _ = known[topic]
+            by_topic[topic] = ["topic", t_rel, t_meta, t_body, [(rel, meta, reasons)], []]
+            slots.append(by_topic[topic])
+    for name in named:
+        if name not in by_topic:
+            t_rel, t_meta, t_body, _ = known[name]
+            by_topic[name] = ["topic", t_rel, t_meta, t_body, [], []]
+            slots.append(by_topic[name])
+    for name, slot in by_topic.items():
+        matched = {rel for rel, _, _ in slot[4]}
+        slot[5] = [(rel, meta) for rel, meta in known[name][3] if rel not in matched]
+
+    def key(index_slot):
+        index, slot = index_slot
+        reasons = [r for _, _, rs in slot[4] for r in rs] if slot[0] == "topic" else slot[3]
+        has_error = any(r.startswith("error") for r in reasons)
+        is_named = slot[0] == "topic" and slot[2]["id"] in named
+        return (not has_error, not is_named, index)
+
+    chosen, topic_count = [], 0
+    for _, slot in sorted(enumerate(slots), key=key):
+        if slot[0] == "topic":
+            if topic_count >= TOPIC_LIMIT:
+                continue
+            topic_count += 1
+        chosen.append(tuple(slot))
+        if len(chosen) >= RECALL_LIMIT:
+            break
+    return chosen
+
+
+def render(slots):
+    """The lines recall prints for a Brief.
+
+    Only lines that start with "- `" at the left margin name what the Brief delivers: an entry, a topic,
+    and the cases of a topic that matched. The digest counts those as used (digest.RECALLED); a topic's
+    other cases are indented, listed for the Worker to open, and not counted.
+    """
+    lines = []
+    for slot in slots:
+        if slot[0] == "entry":
+            _, rel, meta, reasons = slot
+            lines.append(f"- `{rel}` — {meta['kind']} — {meta['summary']} (matched: {'; '.join(reasons)})")
+            continue
+        _, rel, meta, body, matched, others = slot
+        reasons = list(dict.fromkeys(r for _, _, rs in matched for r in rs)) or ["topic named by the task"]
+        lines.append(f"- `{rel}` — topic — {meta['summary']} (matched: {'; '.join(reasons)})")
+        lines.append(f"  Rule: {entry.topic_rule(body)}")
+        for case_rel, case_meta, case_reasons in matched:
+            lines.append(f"- `{case_rel}` — case — {case_meta['summary']} (matched: {'; '.join(case_reasons)})")
+        if others:
+            lines.append("  Other cases, open one if it fits:")
+            lines += [f"    · {case_meta['summary']} → `{case_rel}`" for case_rel, case_meta in others]
+    return lines or ["(no entry matches this task's files or error)"]
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("knowledge_dir")
@@ -185,17 +280,15 @@ def main(argv):
     parser.add_argument("--scopes")
     parser.add_argument("--paths", nargs="*", default=[])
     parser.add_argument("--error-file")
+    parser.add_argument("--topics", default="")
     args = parser.parse_args(argv[1:])
     error = ""
     if args.error_file:
         with open(args.error_file, encoding="utf-8", errors="ignore") as handle:
             error = handle.read()
     scopes = parse_scopes(args.scopes) if args.scopes is not None else None
-    found = recall(args.knowledge_dir, args.org, args.paths, error, scopes=scopes)
-    for rel, meta, reasons in found:
-        print(f"- `{rel}` — {meta['kind']} — {meta['summary']} (matched: {'; '.join(reasons)})")
-    if not found:
-        print("(no entry matches this task's files or error)")
+    slots = recall_slots(args.knowledge_dir, args.org, args.paths, error, parse_topics(args.topics), scopes)
+    print("\n".join(render(slots)))
     return 0
 
 

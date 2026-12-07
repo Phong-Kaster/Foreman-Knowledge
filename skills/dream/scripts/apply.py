@@ -16,13 +16,55 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import entry  # noqa: E402
 import project  # noqa: E402
 
-FOLDERS = {"lessons": "lesson", "episodes": "episode", "solutions": "solution"}
+FOLDERS = {"lessons": "lesson", "episodes": "episode", "solutions": "solution", entry.TOPICS: "topic"}
+
+
+def _kind_of(folder):
+    """The kind a folder holds: its FOLDERS kind, or 'lesson' for a topic's case folder 'topics/<topic>'."""
+    if folder in FOLDERS:
+        return FOLDERS[folder]
+    head, _, topic = folder.partition("/")
+    if head == entry.TOPICS and entry.ID.match(topic):
+        return "lesson"
+    raise entry.EntryError(f"unknown folder {folder!r}")
 
 
 def _path(store, folder, identifier):
-    if folder not in FOLDERS:
-        raise entry.EntryError(f"unknown folder {folder!r}")
-    return os.path.join(store, folder, identifier + ".md")
+    _kind_of(folder)
+    return os.path.join(store, *folder.split("/"), identifier + ".md")
+
+
+def moved_from(store, decisions):
+    """The files a pass's moves leave behind, to delete once the moved entries are written."""
+    return [os.path.normpath(_path(store, item["moved_from"], item["meta"].get("id", "?")))
+            for item in decisions.get("write", []) if item.get("moved_from")]
+
+
+def _store_problems(store, pending, removed):
+    """What the store as a whole would break after this pass: an id held by two files, or a case whose
+    topic exists neither in the store nor in this pass."""
+    final = {}
+    if os.path.isdir(store):
+        try:
+            for rel, meta, _ in entry.store_entries(store):
+                final[os.path.normpath(os.path.join(store, rel))] = meta
+        except entry.EntryError:
+            pass  # a case this pass gives its topic, or a misplaced entry: validated below by its own write
+    for path in removed:
+        final.pop(path, None)
+    for path, (meta, _, _) in pending.items():
+        final[os.path.normpath(path)] = meta
+    problems, seen = [], {}
+    for path, meta in sorted(final.items()):
+        if meta.get("id") in seen:
+            problems.append(f"{meta.get('id')}: held by both {seen[meta['id']]} and {path}; a lesson regrouped "
+                            "into a topic needs 'moved_from'")
+        seen[meta.get("id")] = path
+    topics = {meta.get("id") for meta in final.values() if meta.get("kind") == "topic"}
+    for meta in final.values():
+        if meta.get("topic") and meta["topic"] not in topics:
+            problems.append(f"{meta.get('id')}: its topic {meta['topic']!r} is neither in the store nor in this pass")
+    return problems
 
 
 def plan(store, decisions):
@@ -47,10 +89,19 @@ def plan(store, decisions):
     for item in decisions.get("write", []):
         meta, body = item["meta"], item["body"]
         path = _path(store, item["folder"], meta.get("id", "?"))
-        if meta.get("kind") != FOLDERS[item["folder"]]:
-            problems.append(f"{meta.get('id')}: a {meta.get('kind')} cannot go in {item['folder']}/")
-        meta = entry.keep_owner(path, meta)
+        if meta.get("kind") != _kind_of(item["folder"]) or entry.folder_of(meta) != item["folder"]:
+            problems.append(f"{meta.get('id')}: a {meta.get('kind')}"
+                            + (f" of topic {meta['topic']!r}" if meta.get("topic") else "")
+                            + f" cannot go in {item['folder']}/")
         action = "updated" if os.path.exists(path) else "added"
+        if item.get("moved_from"):  # a lesson regrouped into a topic keeps its id and its history (ADR-062)
+            old = _path(store, item["moved_from"], meta.get("id", "?"))
+            if not os.path.exists(old):
+                problems.append(f"{meta.get('id')}: cannot move it from {item['moved_from']}/, no such entry")
+            else:
+                meta = entry.keep_owner(old, meta)
+                action = "updated"
+        meta = entry.keep_owner(path, meta)
         pending[path] = [meta, body, [action]]
     for item in decisions.get("retire", []):
         path, slot = current(item["folder"], item["id"], "retire")
@@ -71,6 +122,7 @@ def plan(store, decisions):
     for path, (meta, body, actions) in pending.items():
         problems += [f"{meta.get('id')}: {p}" for p in entry.validate(meta, body)]
         writes.append((path, meta, body, actions[0]))  # reported under its first action
+    problems += _store_problems(store, pending, moved_from(store, decisions))
     if problems:
         raise entry.EntryError("nothing written:\n  " + "\n  ".join(problems))
     return writes
@@ -117,6 +169,9 @@ def apply(store, decisions, repository="this repository", date=None):
     project.assert_kept(store)  # a person's edit to PROJECT.md stops the pass before any entry is written
     for path, meta, body, _ in writes:
         entry.write(path, meta, body)
+    for path in moved_from(store, decisions):
+        if os.path.exists(path):
+            os.remove(path)
     project.generate(store)
     text = report(writes, decisions, repository)
     date = date or datetime.date.today().isoformat()

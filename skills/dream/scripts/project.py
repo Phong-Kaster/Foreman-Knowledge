@@ -4,7 +4,8 @@ PROJECT.md is never edited by hand: it is rebuilt from `.harness/knowledge/` —
   - the Constraints block: every accepted lesson with "constraint": true, verbatim, by "order";
   - every other section (Repository class, Toolchain, commands …): `repository.md`, verbatim;
   - Reference index: one line per `reference/*.md`, from its frontmatter ("summary", "read_when": the words after "read when");
-  - Knowledge index: one line per accepted, non-constraint entry (id, summary, triggers).
+  - Topics: one line per accepted topic (id, summary, how many cases), for a plan's `Topics:` lines (ADR-062);
+  - Knowledge index: one line per accepted, non-constraint entry outside a topic (id, summary, triggers).
 
     python -I project.py generate <knowledge_dir> [--discard-hand-edits]
                                                            # rewrite <knowledge_dir>/PROJECT.md
@@ -19,7 +20,6 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import entry  # noqa: E402
 
-KIND_DIRS = (("lesson", "lessons"), ("episode", "episodes"), ("solution", "solutions"))
 HEADER = (
     "# PROJECT KNOWLEDGE\n\n"
     "<!-- Generated from .harness/knowledge/ by Foreman-Knowledge's project.py. Do not edit:\n"
@@ -64,15 +64,7 @@ def constraints_in(text):
 
 
 def _entries(knowledge_dir):
-    found = []
-    for kind, folder in KIND_DIRS:
-        path = os.path.join(knowledge_dir, folder)
-        if os.path.isdir(path):
-            for file_path, meta, body in entry.load_all(path):
-                if meta["kind"] != kind:
-                    raise entry.EntryError(f"{file_path}: a {meta['kind']} in {folder}/")
-                found.append((f"{folder}/{os.path.basename(file_path)}", meta, body))
-    return found
+    return entry.store_entries(knowledge_dir)
 
 
 def _triggers(when):
@@ -110,7 +102,14 @@ def render(knowledge_dir):
     """The full text of PROJECT.md for this knowledge directory, without its fingerprint line."""
     entries = [item for item in _entries(knowledge_dir) if item[1]["status"] == "accepted"]
     constraints = _constraint_entries(entries)
-    others = [item for item in entries if not item[1].get("constraint")]
+    topics = [item for item in entries if item[1]["kind"] == "topic"]
+    cases = {}
+    for _, meta, _ in entries:
+        if meta.get("topic"):
+            cases[meta["topic"]] = cases.get(meta["topic"], 0) + 1
+    # A case reaches a Brief through its topic; the index lists the topic, the plan names it (ADR-062).
+    others = [item for item in entries if not item[1].get("constraint") and item[1]["kind"] != "topic"
+              and not item[1].get("topic")]
 
     out = [HEADER, "## Constraints\n"]
     out += [f"- {body.strip()}" for _, _, body in constraints] or ["(none)"]
@@ -123,6 +122,12 @@ def render(knowledge_dir):
                 "One line per topic under `.harness/knowledge/reference/`; "
                 "open a topic only when your task touches it.\n"]
         out += references
+    if topics:
+        out += ["", "## Topics\n",
+                "One line per topic under `.harness/knowledge/topics/`. Name in a task's `Topics:` line every "
+                "topic whose rule that task must follow; its Worker's Brief then carries the rule.\n"]
+        out += [f"- `{meta['id']}` — {meta['summary']} — {cases.get(meta['id'], 0)} case(s)"
+                for _, meta, _ in sorted(topics, key=lambda item: item[1]["id"])]
     out += ["", "## Knowledge index\n",
             "One line per Episode, Lesson and Solution; open one when its trigger matches your task.\n"]
     out += [f"- `{rel}` — {meta['kind']} — {meta['summary']} — when {_triggers(meta['when'])}"

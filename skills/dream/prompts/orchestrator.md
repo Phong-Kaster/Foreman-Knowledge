@@ -16,7 +16,16 @@ never with an editor, never by hand.
 ## Judge
 
 - **Merge first.** Findings from different analysts that say the same thing become one entry; add
-  their counts and keep every example.
+  their counts to its `evidence` and their sessions to its `sources`, and put the examples in the report.
+  A lesson's body states the lesson, never the history of meeting it: a repeat changes the body only to
+  sharpen the rule (Foreman ADR-062; the toolbox's evidence lesson had grown to 516 words of "P4 again,
+  five times: …" that no Worker opened).
+- **Topics.** When the store has `topics/` (PROJECT.md lists them under `## Topics`), a new lesson is a
+  case of the topic it belongs to (`"topic": "<id>"`, folder `topics/<id>`), or of a new topic you write in
+  the same pass (folder `topics`, `kind: topic`). A topic's body is `**Rule.**` + the rule every case
+  shares (at most 80 words), then `**Cases**` and one line per case; edit it when a case is added. A case's
+  body is at most 150 words: `**Rule.**` "Never X, because Y; instead Z.", `**Looks like.**` one line,
+  `**How.**` the steps. No task id (`T-012`) in any body. A store with no `topics/` keeps flat lessons.
 - **Keep** a Lesson when it happened more than once or a person corrected it; an Episode when one
   failure is worth looking up next time; a Solution only with `commits` on the default branch (a run's
   own commits are not merged when its pass runs: its Solution waits for a later pass).
@@ -28,7 +37,8 @@ never with an editor, never by hand.
   store; it goes, rewritten generic, to the report's organisation candidates for `/dream org`.
 - **The report** is kept in this repository (`.harness/knowledge/dreaming/<date>.md`) and the commit
   body, never in Foreman-Knowledge, in three parts: written here, for the organisation, for Foreman.
-- Write each Lesson as "**Never** X, because Y; instead Z." Keep bodies short. Every entry needs a
+- Write each Lesson as "**Never** X, because Y; instead Z." Keep bodies short, with one line showing
+  what the failure looks like rather than a list of the times it happened. Every entry needs a
   `when` with at least one real trigger: the exact error text, a path glob, or a kind of task.
 
 ## Retries
@@ -36,6 +46,11 @@ never with an editor, never by hand.
 Merge the analysts' `retries` (one per task) into the report's `retry_causes`, and act on them:
 `missing` → the entry that would have covered it; `not_delivered` → a Foreman suggestion naming the
 entry the Brief lacked; `ignored` twice for one entry → give that entry a `check` if one fits.
+
+A retire candidate comes with its `evidence`. Before retiring one, ask which it is: the rule is wrong
+(the sessions show the code or the practice changed), or the rule is right and keeps being broken while
+it was in the Brief (high `evidence` counts, the same failure again). The second is not a reason to
+retire: keep it, say so in `dropped`, and give it a `check` if one fits or a Foreman suggestion if not.
 
 ## Explain, for the reviewer
 
@@ -57,7 +72,8 @@ A `decisions.json` for `apply.py`:
 
 ```json
 {
-  "write":  [{"folder": "lessons|episodes|solutions", "meta": { … the full frontmatter … }, "body": "…", "why": "…"}],
+  "write":  [{"folder": "lessons|episodes|solutions|topics|topics/<topic-id>", "meta": { … the full frontmatter … }, "body": "…", "why": "…",
+              "moved_from": "lessons (only when an existing lesson moves into a topic: same id, same frontmatter)"}],
   "retire": [{"folder": "lessons", "id": "…", "because": "…", "why": "…"}],
   "confidence": [{"folder": "lessons", "id": "…", "used": 1, "helped": 1, "date": "2026-11-13"}],
   "report": {"summary": "…", "retry_causes": [ {"task": "T-001", "cause": "missing|not_delivered|ignored|new", "entry": "…", "why": "…"} ],

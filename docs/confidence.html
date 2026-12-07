@@ -52,8 +52,8 @@
           <li><strong>used</strong>: a session's Worker brief recalled it, a session opened it, or a session wrote a file its <code>when.paths</code> match;</li>
           <li><strong>helped</strong>: it was used, and that session shows none of the entry's own failures (no error with its <code>when.errors</code> text, no check violation tagged with its id).</li>
         </ul>
-        <p data-lang="vi">Entry được dùng ít nhất 5 lần mà giúp được dưới 30% số đó trở thành <strong>ứng viên nghỉ hưu</strong>. Orchestrator quyết định: các lỗi có thể là vấn đề mới ở cùng đoạn code, không phải entry sai.</p>
-        <p data-lang="en">An entry used at least 5 times that helped less than 30% of them becomes a <strong>retire candidate</strong>. The orchestrator decides: the failures may be a new problem at the same code, not the entry being wrong.</p>
+        <p data-lang="vi">Entry được dùng ít nhất 5 lần mà giúp được dưới 30% số đó trở thành <strong>ứng viên nghỉ hưu</strong>, được đưa cho orchestrator kèm <code>evidence</code> của nó. Orchestrator quyết định: các lỗi có thể là vấn đề mới ở cùng đoạn code, không phải entry sai, hoặc là một quy tắc đúng nhưng vẫn bị vi phạm khi đã có trong brief, trường hợp này cần một check chứ không phải cho nghỉ hưu.</p>
+        <p data-lang="en">An entry used at least 5 times that helped less than 30% of them becomes a <strong>retire candidate</strong>, shown to the orchestrator with its <code>evidence</code>. The orchestrator decides: the failures may be a new problem at the same code, not the entry being wrong, or a right rule broken again while it was in the Brief, which wants a check rather than a retirement.</p>
         <p data-lang="vi">Một entry chỉ bị cho nghỉ hưu (<code>status: retired</code>, kèm <code>retired_because</code>) khi một trích dẫn của nó đã mất hoặc mâu thuẫn với nó, commit nguồn bị revert, một Constraint mới hoặc open issue chỉ vào cùng đoạn code, hoặc confidence của nó thất bại như trên. <strong>Không bao giờ vì không được dùng.</strong> Trong một repo, pass cho nghỉ hưu trực tiếp trong pull request của nó; ở đây, việc nghỉ hưu được đề xuất như mọi thay đổi khác.</p>
         <p data-lang="en">An entry is retired (<code>status: retired</code>, with <code>retired_because</code>) only when a citation it makes is gone or contradicts it, its source commit is reverted, a new Constraint or open issue points at the same code, or its confidence fails as above. <strong>Never for being unused.</strong> In a repository, a pass retires directly in its pull request; here, retirement is proposed like any other change.</p>
     </section>
@@ -74,7 +74,7 @@
     <footer class="pagefoot">
       <p data-lang="vi">Trang này là một bản trình bày song song của <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README vẫn là nguồn sự thật. Theo quy ước, mỗi khi README.md đổi, trang này được cập nhật theo trong cùng một commit.</p>
       <p data-lang="en">This page is a parallel presentation of <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README stays the source of truth. By convention, whenever README.md changes, this page is updated alongside it in the same commit.</p>
-      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 02-12-2026.</span><span data-lang="en">last synced with README on 2026-12-02.</span></p>
+      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 07-12-2026.</span><span data-lang="en">last synced with README on 2026-12-07.</span></p>
     </footer>
   </main>
 
