@@ -10,7 +10,10 @@ Foreman changing, as long as the three commands keep their meaning.
         PROJECT.md, so Foreman works the same on both.
 
     python -I knowledge.py recall <knowledge_dir> [--org <dir>] [--scopes a,b] [--paths FILE ...]
-                                  [--error-file F]
+                                  [--error-file F] [--topics a,b]
+        In a store kept by topic (Foreman ADR-062), each topic that applies prints its path and rule verbatim,
+        then the paths of the cases that matched; `--topics` (the task's `Topics:` line) makes a
+        topic apply whole. At most 4 topics, each one slot of the 8.
         The summary line of each entry that applies to a task: its files match an entry's
         `when.paths`, or its error contains an entry's `when.errors` text. Repository and organisation,
         best first (an error match, this repository, the narrowest matching glob, no check behind it,
@@ -48,7 +51,8 @@ FOLDER_OF = {"lesson": "lessons", "episode": "episodes", "solution": "solutions"
 
 
 def _converted(knowledge_dir):
-    return any(os.path.isdir(os.path.join(knowledge_dir, folder)) for folder in FOLDER_OF.values())
+    return any(os.path.isdir(os.path.join(knowledge_dir, folder))
+               for folder in (*FOLDER_OF.values(), entry.TOPICS))
 
 
 def constraints(knowledge_dir):
@@ -68,9 +72,12 @@ def constraints(knowledge_dir):
 def add(knowledge_dir, draft_path):
     """File a draft entry; return (path, action). Raise EntryError, writing nothing, if invalid."""
     meta, body = entry.parse(entry.read_text(draft_path))
-    folder = FOLDER_OF.get(meta.get("kind"))
-    if not folder:
-        raise entry.EntryError(f"{draft_path}: 'kind' must be one of {', '.join(FOLDER_OF)}")
+    if meta.get("kind") not in entry.KINDS:
+        raise entry.EntryError(f"{draft_path}: 'kind' must be one of {', '.join(entry.KINDS)}")
+    folder = entry.folder_of(meta)  # a case goes in topics/<topic>/, a topic in topics/ (ADR-062)
+    if meta.get("topic") and not os.path.isfile(os.path.join(knowledge_dir, entry.TOPICS, meta["topic"] + ".md")):
+        raise entry.EntryError(f"{draft_path}: its topic {meta['topic']!r} has no {entry.TOPICS}/{meta['topic']}.md; "
+                               "file the topic first")
     if meta.get("tier") != "repository":
         raise entry.EntryError(f"{draft_path}: a run writes only repository Knowledge; an organisation "
                                "lesson is proposed by /dream org, never added here")
@@ -78,7 +85,7 @@ def add(knowledge_dir, draft_path):
         raise entry.EntryError("this repository's PROJECT.md is still hand-written; adding an entry would "
                                "regenerate it from that one entry and drop everything else. Record the "
                                "Constraint in PROJECT.md as before; the first /dream converts it")
-    path = os.path.join(knowledge_dir, folder, f"{meta.get('id', '')}.md")
+    path = os.path.join(knowledge_dir, *folder.split("/"), f"{meta.get('id', '')}.md")
     exists = os.path.isfile(path)
     if meta.get("constraint") and "order" not in meta:
         if exists:
@@ -87,9 +94,15 @@ def add(knowledge_dir, draft_path):
             orders = [m.get("order", 0) for _, m, _ in entry.load_all(os.path.join(knowledge_dir, "lessons"))
                       if m.get("constraint")] if os.path.isdir(os.path.join(knowledge_dir, "lessons")) else []
             meta["order"] = max(orders, default=0) + 1
+    if meta.get("related"):
+        others = [m for _, m, _ in entry.store_entries(knowledge_dir) if m.get("id") != meta.get("id")]
+        broken = [problem for problem in entry.related_problems(others + [meta])
+                  if problem.startswith(f"{meta.get('id')}:")]  # this draft's links only
+        if broken:
+            raise entry.EntryError(f"{draft_path}: " + "; ".join(broken))
     project.assert_kept(knowledge_dir)  # a person's edit to PROJECT.md is never undone by a filed draft
     entry.write(path, meta, body)  # validates; raises before writing anything
-    project.generate(knowledge_dir)
+    project.generate(knowledge_dir, discard_hand_edits=True)  # checked above, before the write
     return path, "updated" if exists else "added"
 
 
@@ -156,6 +169,7 @@ def main(argv):
     two.add_argument("--scopes")
     two.add_argument("--paths", nargs="*", default=[])
     two.add_argument("--error-file")
+    two.add_argument("--topics", default="")
     three = commands.add_parser("add")
     three.add_argument("knowledge_dir")
     three.add_argument("draft")
@@ -179,11 +193,9 @@ def main(argv):
         if args.error_file:
             with open(args.error_file, encoding="utf-8", errors="ignore") as handle:
                 error = handle.read()
-        found = match.recall(args.knowledge_dir, args.org, args.paths, error, scopes=scopes)
-        for rel, meta, reasons in found:
-            print(f"- `{rel}` — {meta['kind']} — {meta['summary']} (matched: {'; '.join(reasons)})")
-        if not found:
-            print("(no entry matches this task's files or error)")
+        slots = match.recall_slots(args.knowledge_dir, args.org, args.paths, error,
+                                   match.parse_topics(args.topics), scopes)
+        print("\n".join(match.render(slots)))
         return 0
     if args.command == "check":
         violations = check(args.knowledge_dir, args.org, args.repo, scopes)

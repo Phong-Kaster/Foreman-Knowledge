@@ -13,7 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # python -I does not add it; validate imports checks
 
-KINDS = ("episode", "lesson", "solution")
+KINDS = ("episode", "lesson", "solution", "topic")
 TIERS = ("repository", "organisation")
 STATUSES = ("proposed", "accepted", "retired")
 AUTHORS = ("dreaming", "engine", "human")
@@ -25,6 +25,20 @@ REPOSITORY_PACKAGE = re.compile(r"\b(com|org|io|net|dev|app)/[a-z0-9_]+/[a-z0-9_
 SUMMARY_MAX = 200
 BODY_MAX = 4096
 FENCE = "---"
+# A store kept by topic (Foreman ADR-062): topics/<topic>.md holds the rule every case shares, and each case is
+# topics/<topic>/<case>.md, a lesson with a "topic" field. Both are short so a Worker's Brief can carry the rule
+# itself: on the Photo-Edit-Toolbox runs Workers opened 6 of the 2219 entries their Briefs listed, and the bodies
+# were 158 words on average, most of it an incident log the dream reports already held.
+TOPICS = "topics"
+FOLDER_OF_KIND = {"lesson": "lessons", "episode": "episodes", "solution": "solutions"}
+TOPIC_RULE_MAX = 80   # words of a topic's rule, between **Rule.** and **Cases**
+CASE_BODY_MAX = 600   # words of a case's whole body (owner, 2026-12-07; was 150)
+# A topic may name, in "related", the topics a reader of it must also follow: one way, topic to topic, never a
+# case. The Brief prints their ids, not their rules (owner, 2026-12-07, option A). Three is a guess, not measured.
+RELATED_MAX = 3
+RULE_LABEL = "**Rule.**"
+CASES_LABEL = "**Cases**"
+TASK_ID = re.compile(r"\bT-\d{3}\b")  # the engine's task ids: T-001, T-012
 
 
 def read_text(path):
@@ -87,7 +101,7 @@ def parse(text):
 
 def dump(meta, body):
     """Render an entry as text: frontmatter keys in schema order, then the body."""
-    order = ["id", "kind", "tier", "status", "summary", "when", "constraint", "order", "author"]
+    order = ["id", "kind", "topic", "tier", "status", "summary", "related", "when", "constraint", "order", "author"]
     ordered = {key: meta[key] for key in order if key in meta}
     ordered.update({key: value for key, value in meta.items() if key not in ordered})
     return f"{FENCE}\n{json.dumps(ordered, indent=2, ensure_ascii=False)}\n{FENCE}\n{body.strip()}\n"
@@ -173,7 +187,9 @@ def validate(meta, body):
             problems.append("a constraint needs an integer 'order'")
 
     when = meta.get("when")
-    if when is None:
+    if meta.get("kind") == "topic":
+        pass  # a topic's trigger is the union of its cases' (topic_problems refuses one of its own)
+    elif when is None:
         if constraint is not True:
             problems.append("missing 'when': an entry with no trigger is recalled only by luck")
     elif not isinstance(when, dict) or set(when) - set(TRIGGERS):
@@ -210,11 +226,136 @@ def validate(meta, body):
         if key in meta and not isinstance(meta[key], list):
             problems.append(f"'{key}' must be a list")
 
+    problems += topic_problems(meta, body)
+
     if not body.strip():
         problems.append("the body is empty")
     elif len(body.encode("utf-8")) > BODY_MAX:
         problems.append(f"the body is over {BODY_MAX} bytes: split it into two entries")
     return problems
+
+
+def words(text):
+    """How many words a text has: runs of non-whitespace."""
+    return len(text.split())
+
+
+def topic_rule(body):
+    """A topic's rule: the text after **Rule.** up to **Cases** (or the end), whitespace folded."""
+    start = body.find(RULE_LABEL)
+    if start < 0:
+        return ""
+    rest = body[start + len(RULE_LABEL):]
+    end = rest.find(CASES_LABEL)
+    return " ".join((rest if end < 0 else rest[:end]).split())
+
+
+def topic_problems(meta, body):
+    """The rules a topic or a case must keep (Foreman ADR-062); an empty list for any other entry."""
+    problems = []
+    kind, topic = meta.get("kind"), meta.get("topic")
+    if "related" in meta:
+        problems += _related_shape(meta)
+    if kind == "topic":
+        if meta.get("tier") != "repository":
+            problems.append("a topic is a repository entry: organisation entries stay grouped by area")
+        for key in ("when", "constraint", "check", "topic"):
+            if key in meta:
+                problems.append(f"a topic has no '{key}': its cases carry the triggers and the checks")
+        rule = topic_rule(body)
+        if not rule:
+            problems.append(f"a topic's body starts with its rule after '{RULE_LABEL}'")
+        elif words(rule) > TOPIC_RULE_MAX:
+            problems.append(f"the topic's rule is {words(rule)} words, over {TOPIC_RULE_MAX}: keep the rule every "
+                            "case shares and move the rest into a case")
+    elif topic is not None:
+        if kind != "lesson":
+            problems.append("only a lesson can be a case of a topic")
+        if not (isinstance(topic, str) and ID.match(topic)):
+            problems.append(f"'topic' {topic!r} is not kebab-case")
+        if meta.get("tier") != "repository":
+            problems.append("only a repository lesson can be a case of a topic")
+        if meta.get("constraint"):
+            problems.append("a Constraint is not a case: every Brief already carries it verbatim")
+        if RULE_LABEL not in body:
+            problems.append(f"a case's body starts with its rule after '{RULE_LABEL}'")
+        if words(body) > CASE_BODY_MAX:
+            problems.append(f"the case is {words(body)} words, over {CASE_BODY_MAX}: state the lesson, not its "
+                            "history (the history is in 'evidence', 'sources' and the dream reports)")
+        found = TASK_ID.search(body)
+        if found:
+            problems.append(f"the case names task {found.group(0)}: a lesson states the rule, not where it was "
+                            "learned ('sources' records that)")
+    return problems
+
+
+def _related_shape(meta):
+    """The rules a "related" field keeps on its own entry; whether its topics exist is related_problems'."""
+    related = meta["related"]
+    if meta.get("kind") != "topic":
+        return ["only a topic has 'related': a case belongs to one topic, and topics link to topics"]
+    if not (isinstance(related, list) and all(isinstance(name, str) and ID.match(name) for name in related)):
+        return ["'related' is a list of topic ids in kebab-case"]
+    problems = []
+    if len(related) > RELATED_MAX:
+        problems.append(f"'related' names {len(related)} topics, over {RELATED_MAX}: keep the ones a reader of "
+                        "this topic must also follow")
+    if meta.get("id") in related:
+        problems.append("'related' names the topic itself")
+    if len(set(related)) != len(related):
+        problems.append("'related' names a topic twice")
+    return problems
+
+
+def related_problems(metas):
+    """[message] for every link of a live topic to a topic that is not live in `metas` (a retired topic links
+    nowhere, and nothing may link to it). Writers refuse these; recall skips such a link."""
+    live = {meta.get("id") for meta in metas if meta.get("kind") == "topic" and meta.get("status") != "retired"}
+    problems = []
+    for meta in metas:
+        related = meta.get("related")
+        if meta.get("kind") != "topic" or meta.get("status") == "retired" or not isinstance(related, list):
+            continue
+        for name in related:
+            if name not in live:
+                problems.append(f"{meta.get('id')}: related topic {name!r} is not a live topic of this store; "
+                                "point it at the topic that replaced it, or drop it")
+    return problems
+
+
+def folder_of(meta):
+    """The folder of the store an entry belongs in, relative to the store: 'lessons', 'topics',
+    'topics/<topic>' for a case."""
+    if meta.get("kind") == "topic":
+        return TOPICS
+    if meta.get("topic"):
+        return f"{TOPICS}/{meta['topic']}"
+    return FOLDER_OF_KIND.get(meta.get("kind"), "")
+
+
+def store_entries(knowledge_dir):
+    """Every entry of a repository store: [(path relative to the store, meta, body)], sorted.
+
+    Reads lessons/, episodes/, solutions/ and topics/ (topics/<topic>.md and topics/<topic>/<case>.md).
+    Raises EntryError on an entry in the wrong folder or a case whose topic does not exist.
+    """
+    found = []
+    for folder in (*FOLDER_OF_KIND.values(), TOPICS):
+        root = os.path.join(knowledge_dir, folder)
+        if not os.path.isdir(root):
+            continue
+        for path, meta, body in load_all(root):
+            rel = os.path.relpath(path, knowledge_dir).replace("\\", "/")
+            if os.path.dirname(rel) != folder_of(meta):
+                raise EntryError(f"{path}: a {meta['kind']}"
+                                 + (f" of topic {meta['topic']!r}" if meta.get("topic") else "")
+                                 + f" belongs in {folder_of(meta)}/")
+            found.append((rel, meta, body))
+    topics = {meta["id"] for _, meta, _ in found if meta["kind"] == "topic"}
+    for rel, meta, _ in found:
+        if meta.get("topic") and meta["topic"] not in topics:
+            raise EntryError(f"{rel}: its topic {meta['topic']!r} has no {TOPICS}/{meta['topic']}.md")
+    return found
 
 
 def load(path):

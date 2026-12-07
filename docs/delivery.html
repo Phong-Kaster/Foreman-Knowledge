@@ -65,11 +65,37 @@
           <thead><tr><th data-lang="vi">Lệnh</th><th data-lang="en">Command</th><th data-lang="vi">Dùng để</th><th data-lang="en">Used for</th></tr></thead>
           <tbody>
             <tr><td><code>constraints</code></td><td data-lang="vi">Mọi Constraint của repo, nguyên văn và đúng thứ tự: khối mà mọi brief của Worker mang theo.</td><td data-lang="en">Every repository Constraint, verbatim and in order: the block every Worker Brief carries.</td></tr>
-            <tr><td><code>recall</code></td><td data-lang="vi">Dòng tóm tắt của mỗi entry áp dụng cho một task: file của nó khớp <code>when.paths</code>, hoặc lỗi của nó chứa chuỗi <code>when.errors</code>. Cả repo và tổ chức, tốt nhất trước: khớp lỗi, rồi entry của repo này, rồi glob khớp hẹp nhất (<code>**/*ViewModel.kt</code> trước <code>**/*.kt</code>), rồi entry không có check nào chặn, rồi entry đã giúp nhiều nhất. Tối đa 8.</td><td data-lang="en">The summary line of each entry that applies to a task: its files match <code>when.paths</code>, or its error contains a <code>when.errors</code> text. Repository and organisation, best first: an error match, then this repository, then the narrowest matching glob (<code>**/*ViewModel.kt</code> before <code>**/*.kt</code>), then an entry no check enforces, then what helped most. At most 8.</td></tr>
+            <tr><td><code>recall</code></td><td data-lang="vi">Dòng tóm tắt của mỗi entry áp dụng cho một task: file của nó khớp <code>when.paths</code>, hoặc lỗi của nó chứa chuỗi <code>when.errors</code>. Cả repo và tổ chức, tốt nhất trước: khớp lỗi, rồi entry của repo này, rồi glob khớp hẹp nhất (<code>**/*ViewModel.kt</code> trước <code>**/*.kt</code>), rồi entry không có check nào chặn, rồi entry đã giúp nhiều nhất. Tối đa 8. Ở kho xếp theo chủ đề, chủ đề áp dụng in nguyên văn quy tắc và các trường hợp của nó, và <code>--topics</code> (dòng <code>Topics:</code> của task) làm cả chủ đề áp dụng; tối đa 4 trong 8 là chủ đề.</td><td data-lang="en">The summary line of each entry that applies to a task: its files match <code>when.paths</code>, or its error contains a <code>when.errors</code> text. Repository and organisation, best first: an error match, then this repository, then the narrowest matching glob (<code>**/*ViewModel.kt</code> before <code>**/*.kt</code>), then an entry no check enforces, then what helped most. At most 8. In a store kept by topic, a topic that applies prints its rule verbatim and its cases, and <code>--topics</code> (the task's <code>Topics:</code> line) makes a topic apply whole; at most 4 of the 8 are topics.</td></tr>
             <tr><td><code>add</code></td><td data-lang="vi">Lưu một entry engine soạn trong lúc chạy (chỉ tầng repo), sau khi kiểm tra.</td><td data-lang="en">Files an entry the engine drafted during a run (repository tier only), validated first.</td></tr>
             <tr><td><code>check</code></td><td data-lang="vi">Chạy check của mọi entry có <code>when.paths</code> khớp một file đã đổi, chỉ trên các dòng được thêm.</td><td data-lang="en">Runs the check of every entry whose <code>when.paths</code> match a changed file, on the added lines only.</td></tr>
           </tbody>
         </table></div>
+    </section>
+
+    <section class="sec" id="topics">
+      <h2 class="reveal" data-lang="vi">Chủ đề: đưa quy tắc vào brief, không chỉ tên bài</h2>
+      <h2 class="reveal" data-lang="en">Topics: the rule in the Brief, not its title</h2>
+        <p data-lang="vi">Trước đây recall in một dòng tóm tắt cho mỗi entry, Worker phải tự mở file mới đọc được quy tắc. Trong các lần chạy Photo-Edit-Toolbox, Worker mở 6 trên 2219 entry mà brief liệt kê, và thân bài phần lớn là nhật ký những lần quy tắc bị vi phạm. Giờ kho của một repo có thể xếp bài học theo chủ đề (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-062-knowledge-is-kept-by-topic-a-lesson-states-only-its-rule-and-the-runtime-recalls-it-for-every-worker.md" target="_blank" rel="noopener">Foreman ADR-062</a>):</p>
+        <p data-lang="en">Recall used to print one summary line per entry and leave the Worker to open the file for the rule. On the Photo-Edit-Toolbox runs Workers opened 6 of the 2219 entries their Briefs listed, and the bodies were mostly a log of the times the rule had been broken. A repository store can keep its lessons by topic (<a href="https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-062-knowledge-is-kept-by-topic-a-lesson-states-only-its-rule-and-the-runtime-recalls-it-for-every-worker.md" target="_blank" rel="noopener">Foreman ADR-062</a>):</p>
+        <pre><code>.harness/knowledge/topics/
+  notification-permission.md     rule every case shares (≤ 80 words) + cases
+  notification-permission/
+    android-13-plus.md           a case: Rule, Looks like, How (≤ 600 words)
+    below-android-13.md</code></pre>
+        <ul data-lang="vi">
+          <li>Một <strong>trường hợp</strong> (case) là một lesson có trường <code>topic</code> và <code>when</code> riêng. Nó chỉ nêu bài học, không kể lịch sử: học từ đâu nằm ở <code>sources</code>, bao nhiêu lần ở <code>evidence</code>, câu chuyện ở báo cáo dream.</li>
+          <li><strong>Recall</strong> in đường dẫn và nguyên văn quy tắc của chủ đề, rồi đường dẫn các trường hợp khớp; file chủ đề liệt kê các trường hợp còn lại. Không in tóm tắt: có tóm tắt thì phần này dài gấp 3,9 lần trên 597 Brief đã ghi, bỏ đi thì còn 1,6 lần. Chỉ chủ đề và các trường hợp khớp được tính là đã dùng.</li>
+          <li>Task ghi chủ đề vào dòng <code>Topics:</code>, chọn từ mục <code>## Topics</code> của <code>PROJECT.md</code>. Chủ đề được nêu tên áp dụng ngay cả khi task chưa chạm file nào khớp.</li>
+          <li>Một chủ đề có thể liên kết tới tối đa ba chủ đề khác qua trường <code>related</code>: những chủ đề mà người đọc nó cũng phải tuân theo (xin quyền trên Android 13+ liên kết tới "một bảng xin quyền mỗi phiên"). Liên kết một chiều, từ chủ đề tới chủ đề, không bao giờ từ trường hợp. Recall in tên của chúng trên dòng <code>Related:</code> dưới quy tắc, không in quy tắc của chúng, và không tính là đã dùng; <code>PROJECT.md</code> ghi chúng trên dòng của chủ đề. <code>apply</code> và <code>add</code> từ chối liên kết tới chủ đề không tồn tại hoặc đã nghỉ, nên khi cho một chủ đề nghỉ phải trỏ lại mọi liên kết tới nó trong cùng lượt.</li>
+          <li><code>entry.py</code> từ chối quy tắc quá 80 từ, trường hợp quá 600 từ (và 4 KB, như mọi entry), và thân bài nêu mã task. Kho không có <code>topics/</code> vẫn chạy y như trước.</li>
+        </ul>
+        <ul data-lang="en">
+          <li>A <strong>case</strong> is a lesson with a <code>topic</code> field and its own <code>when</code>. It states the lesson, never its history: where it was learned is in <code>sources</code>, how often in <code>evidence</code>, the story in the dream report.</li>
+          <li><strong>Recall</strong> prints a topic's path and its rule verbatim, then the paths of the cases that matched; the topic file lists the others. Summaries are left out: with them the section grew 3.9 times over 597 recorded Briefs, without them 1.6 times. Only the topic and its matched cases count as used.</li>
+          <li>A task names topics in its <code>Topics:</code> line, chosen from <code>PROJECT.md</code>'s <code>## Topics</code>. A named topic applies even before the task touches a matching file.</li>
+          <li>A topic may link to up to three others in <code>related</code>: topics a reader of it must also follow (permission on Android 13+ links to "one permission sheet per session"). One way, topic to topic, never a case. Recall prints their ids on a <code>Related:</code> line under the rule, never their rules, and they do not count as used; <code>PROJECT.md</code> shows them on the topic's line. <code>apply</code> and <code>add</code> refuse a link to a topic that is missing or retired, so retiring a topic means repointing every link to it in the same pass.</li>
+          <li><code>entry.py</code> refuses a rule over 80 words, a case over 600 (and 4 KB, as every entry), and a body naming a task id. A store without <code>topics/</code> works exactly as before.</li>
+        </ul>
     </section>
 
     <nav class="pager" id="pager" aria-label="Previous and next page"></nav>
@@ -77,7 +103,7 @@
     <footer class="pagefoot">
       <p data-lang="vi">Trang này là một bản trình bày song song của <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README vẫn là nguồn sự thật. Theo quy ước, mỗi khi README.md đổi, trang này được cập nhật theo trong cùng một commit.</p>
       <p data-lang="en">This page is a parallel presentation of <a href="https://github.com/Phong-Kaster/Foreman-Knowledge/blob/main/README.md" target="_blank" rel="noopener">README.md</a> — README stays the source of truth. By convention, whenever README.md changes, this page is updated alongside it in the same commit.</p>
-      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 02-12-2026.</span><span data-lang="en">last synced with README on 2026-12-02.</span></p>
+      <p class="sync">Foreman-Knowledge © 2026 — <span data-lang="vi">đồng bộ lần cuối với README ngày 07-12-2026.</span><span data-lang="en">last synced with README on 2026-12-07.</span></p>
     </footer>
   </main>
 

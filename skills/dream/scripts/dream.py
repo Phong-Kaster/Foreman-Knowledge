@@ -118,7 +118,7 @@ def open_pull_request(root):
 
 def _converted(root, ref):
     folders = _git(root, "ls-tree", "-d", "--name-only", ref, STORE.replace(os.sep, "/") + "/", check=False)
-    return any(line.rsplit("/", 1)[-1] in ("lessons", "episodes", "solutions") for line in folders.split("\n"))
+    return any(line.rsplit("/", 1)[-1] in ("lessons", "episodes", "solutions", "topics") for line in folders.split("\n"))
 
 
 def guard(repo):

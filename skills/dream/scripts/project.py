@@ -4,7 +4,9 @@ PROJECT.md is never edited by hand: it is rebuilt from `.harness/knowledge/` —
   - the Constraints block: every accepted lesson with "constraint": true, verbatim, by "order";
   - every other section (Repository class, Toolchain, commands …): `repository.md`, verbatim;
   - Reference index: one line per `reference/*.md`, from its frontmatter ("summary", "read_when": the words after "read when");
-  - Knowledge index: one line per accepted, non-constraint entry (id, summary, triggers).
+  - Topics: one line per accepted topic (id, summary, how many cases, related topics), for a plan's `Topics:`
+    lines (ADR-062);
+  - Knowledge index: one line per accepted, non-constraint entry outside a topic (id, summary, triggers).
 
     python -I project.py generate <knowledge_dir> [--discard-hand-edits]
                                                            # rewrite <knowledge_dir>/PROJECT.md
@@ -19,7 +21,6 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import entry  # noqa: E402
 
-KIND_DIRS = (("lesson", "lessons"), ("episode", "episodes"), ("solution", "solutions"))
 HEADER = (
     "# PROJECT KNOWLEDGE\n\n"
     "<!-- Generated from .harness/knowledge/ by Foreman-Knowledge's project.py. Do not edit:\n"
@@ -64,15 +65,7 @@ def constraints_in(text):
 
 
 def _entries(knowledge_dir):
-    found = []
-    for kind, folder in KIND_DIRS:
-        path = os.path.join(knowledge_dir, folder)
-        if os.path.isdir(path):
-            for file_path, meta, body in entry.load_all(path):
-                if meta["kind"] != kind:
-                    raise entry.EntryError(f"{file_path}: a {meta['kind']} in {folder}/")
-                found.append((f"{folder}/{os.path.basename(file_path)}", meta, body))
-    return found
+    return entry.store_entries(knowledge_dir)
 
 
 def _triggers(when):
@@ -106,11 +99,24 @@ def _constraint_entries(entries):
                   key=lambda item: (item[1]["order"], item[1]["id"]))
 
 
+def _related_suffix(meta, accepted):
+    """' · related: a, b' for a topic's links to accepted topics, as recall prints them; '' when none."""
+    related = [name for name in meta.get("related") or [] if name in accepted]
+    return f" · related: {', '.join(related)}" if related else ""
+
+
 def render(knowledge_dir):
     """The full text of PROJECT.md for this knowledge directory, without its fingerprint line."""
     entries = [item for item in _entries(knowledge_dir) if item[1]["status"] == "accepted"]
     constraints = _constraint_entries(entries)
-    others = [item for item in entries if not item[1].get("constraint")]
+    topics = [item for item in entries if item[1]["kind"] == "topic"]
+    cases = {}
+    for _, meta, _ in entries:
+        if meta.get("topic"):
+            cases[meta["topic"]] = cases.get(meta["topic"], 0) + 1
+    # A case reaches a Brief through its topic; the index lists the topic, the plan names it (ADR-062).
+    others = [item for item in entries if not item[1].get("constraint") and item[1]["kind"] != "topic"
+              and not item[1].get("topic")]
 
     out = [HEADER, "## Constraints\n"]
     out += [f"- {body.strip()}" for _, _, body in constraints] or ["(none)"]
@@ -123,11 +129,20 @@ def render(knowledge_dir):
                 "One line per topic under `.harness/knowledge/reference/`; "
                 "open a topic only when your task touches it.\n"]
         out += references
+    if topics:
+        out += ["", "## Topics\n",
+                "One line per topic under `.harness/knowledge/topics/`. Name in a task's `Topics:` line every "
+                "topic whose rule that task must follow; its Worker's Brief then carries the rule.\n"]
+        out += [f"- `{meta['id']}` — {meta['summary']} — {cases.get(meta['id'], 0)} case(s)"
+                + _related_suffix(meta, {m['id'] for _, m, _ in topics})
+                for _, meta, _ in sorted(topics, key=lambda item: item[1]["id"])]
     out += ["", "## Knowledge index\n",
             "One line per Episode, Lesson and Solution; open one when its trigger matches your task.\n"]
     out += [f"- `{rel}` — {meta['kind']} — {meta['summary']} — when {_triggers(meta['when'])}"
             for rel, meta, _ in sorted(others, key=lambda item: item[0])] or ["(none)"]
-    return "\n".join(out) + "\n"
+    # A source checked out with core.autocrlf=true carries CRLF; git stores PROJECT.md as LF, so the fingerprint
+    # must be taken over LF too (Photo-Edit-Toolbox's store, 2026-12-04: 14 carriage returns from repository.md).
+    return ("\n".join(out) + "\n").replace("\r\n", "\n")
 
 
 def hand_edits(knowledge_dir):
@@ -147,9 +162,12 @@ def hand_edits(knowledge_dir):
     body = text[:mark.start() + 1]
     if _sha(body) == mark.group(1):
         return []
+    generated_now = render(knowledge_dir)
+    if body == generated_now:
+        return []  # regenerating changes nothing, so there is no edit to undo (a fingerprint taken over CRLF text)
     entries = [item for item in _entries(knowledge_dir) if item[1]["status"] == "accepted"]
     sources = _constraint_entries(entries)
-    written, generated = constraints_in(body), constraints_in(render(knowledge_dir))
+    written, generated = constraints_in(body), constraints_in(generated_now)
     changes = []
     for index, kept in enumerate(written):
         if index < len(generated) and kept == generated[index]:

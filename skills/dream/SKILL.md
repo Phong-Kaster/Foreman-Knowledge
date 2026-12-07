@@ -55,7 +55,8 @@ it may start from any branch, a Loop Branch at the end of a run included, with a
    - Copy `confidence.json`'s `confidence` list into the decisions unchanged.
    - For each `retire_candidates` item, decide: retire it (`because` = its `why` plus what the
      sessions show), or keep it and say why in `dropped` (a new problem at the same code is not the
-     entry being wrong).
+     entry being wrong; a right rule broken again while it was in the Brief, which its `evidence` shows,
+     wants a `check`, not a retirement).
    - Put the analysts' `retries` in `report.retry_causes`, `foreman_suggestions` in
      `report.foreman_suggestions`, generic findings in `report.organisation_candidates` (rewritten
      with no path, file:line, commit or feature name).

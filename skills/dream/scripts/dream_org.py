@@ -99,13 +99,10 @@ def gather(repo_root, seen):
                 if section and section.group(1).strip():
                     reports.append({"report": name, "candidates": section.group(1).strip()})
     entries = []
-    for kind_folder in ("lessons", "episodes", "solutions"):
-        path = os.path.join(store, kind_folder)
-        if os.path.isdir(path):
-            for _, meta, body in entry.load_all(path):
-                if meta.get("status") == "accepted":
-                    entries.append({"id": meta["id"], "kind": meta["kind"], "summary": meta["summary"],
-                                    "when": meta.get("when"), "body": body.strip()[:600]})
+    for _, meta, body in entry.store_entries(store):
+        if meta.get("status") == "accepted":
+            entries.append({"id": meta["id"], "kind": meta["kind"], "summary": meta["summary"],
+                            "when": meta.get("when"), "body": body.strip()[:600]})
     return {"repository": os.path.basename(repo_root), "root": repo_root.replace("\\", "/"),
             "reports": reports, "entries": entries}
 
