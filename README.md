@@ -338,7 +338,7 @@ The test is one question: **moved to another app without changing a word, is it 
 
 *A rule an agent is only told can be ignored. A rule a script checks cannot be handed in broken.*
 
-When a lesson keeps being broken although the Brief carried it (`ignored`, twice), it becomes a candidate for a **check**: a function that scans the lines a Worker added and fails its compile step. Four exist today: `trailing_lambda`, `kdoc_author`, `hardcoded_ui_string`, `string_in_every_locale`.
+When a lesson keeps being broken although the Brief carried it (`ignored`, twice), it becomes a candidate for a **check**: a function that scans the lines a Worker added and fails its compile step. Four exist today: `trailing_lambda`, `no_comment`, `hardcoded_ui_string`, `string_in_every_locale`.
 → *learned checks* ([ADR-052](https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-052-a-worker-is-dispatched-only-with-a-complete-brief-and-its-compile-step-runs-the-learned-checks.md))
 
 ### e) Forgotten for being wrong, never for being quiet

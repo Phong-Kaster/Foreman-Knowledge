@@ -3,7 +3,8 @@
   "id": "kdoc-author-on-every-declaration",
   "kind": "lesson",
   "tier": "organisation",
-  "status": "accepted",
+  "status": "retired",
+  "retired_because": "the owner's ruling 2026-12-16: no comment in code, KDoc included (code-style/no-comment-in-code)",
   "summary": "Kotlin: every class, object, interface, function, composable and test function has a KDoc ending with @author Phong-Kaster",
   "when": {
     "paths": [
@@ -28,8 +29,7 @@
     {
       "note": "Photo-Edit-Toolbox-knowledge, report 2026-11-17: a Worker added functions without KDoc although the Brief carried the Constraint, caught by the compile check; organisation candidate: bring the whole KDoc of a touched declaration to the required form"
     }
-  ],
-  "check": "kdoc_author"
+  ]
 }
 ---
 **Never** write a Kotlin class, object, interface, function, composable, test function or test helper without a KDoc whose last tag is `@author Phong-Kaster`, in every app, private and single-use ones included, because the owner reviews for it and the compile check refuses the code; instead write the KDoc as you write the declaration, and keep the tag when you rewrite a KDoc.

@@ -26,4 +26,4 @@
   }
 }
 ---
-**Never** copy a class or function to add one parameter and leave the original behind with no callers, because a later fix lands in the wrong copy and the dead code reads as live API. Instead change the original in place, or delete it in the same change; search for the old name and fix every doc comment and design note that names it or that the change makes false.
+**Never** copy a class or function to add one parameter and leave the original behind with no callers, because a later fix lands in the wrong copy and the dead code reads as live API. Instead change the original in place, or delete it in the same change; search for the old name and fix every design note that names it or that the change makes false, and delete every old comment that does.

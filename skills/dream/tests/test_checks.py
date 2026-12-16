@@ -84,8 +84,80 @@ def test_trailing_lambda_follows_a_call_across_lines_and_skips_declarations():
     assert "after `Box`" in found[0][1] and "after `withContext`" in found[1][1]
 
 
-def test_kdoc_author_flags_a_function_without_it():
-    assert [line for line, _ in checks.kdoc_author("K.kt", KEYPAD)] == [23]
+COMMENTED = '''package x
+
+/**
+ * The keypad.
+ */
+fun keypad() {
+    val site = "https://example.com" // the site
+    val deep = "${map["a//b"]} // text"
+    val quote = '"'
+    /* outer /* inner */ still */ val done = 1
+    val raw = """ // raw ${one("//")} /* text */ """"
+    val last = 2
+}
+'''
+
+
+def test_no_comment_finds_every_kotlin_comment_and_nothing_inside_a_string():
+    assert [line for line, _ in checks.no_comment("app/K.kt", COMMENTED)] == [4, 7, 10]
+    assert checks.no_comment("docs/guide.md", "// not code") == []
+
+
+def test_no_comment_reads_java_groovy_and_xml():
+    java = 'class A {\n    String a = "${";\n    int b = 1; // one\n    /* x /* y */ int c = 2;\n}\n'
+    assert [line for line, _ in checks.no_comment("A.java", java)] == [3, 4]
+    groovy = "def url = 'https://x'\ndef two = 2 // two\n"
+    assert [line for line, _ in checks.no_comment("build.gradle", groovy)] == [2]
+    xml = '<a>\n    <!-- note\n         more -->\n    <b x="//"/>\n</a>\n'
+    assert [line for line, _ in checks.no_comment("res/values/a.xml", xml)] == [2, 3]
+
+
+def _store_with_no_comment(tmp_path):
+    org = tmp_path / "repo" / ".harness" / "org" / "entries"
+    entry.write(str(org / "code-style" / "no-comment.md"),
+                {"id": "no-comment", "kind": "lesson", "tier": "organisation", "status": "accepted",
+                 "summary": "No comment", "when": {"paths": ["**/*.kt"]}, "author": "human",
+                 "check": "no_comment"}, "**Never** a comment.")
+    return org
+
+
+def test_no_comment_leaves_old_comments_alone_even_edited_around_or_moved(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / ".gitignore").write_text(".harness/\n", encoding="utf-8")
+    (repo / "Old.kt").write_text("/** Old words. */\nfun old() {\n    val a = 1 // px\n}\n", encoding="utf-8")
+    (repo / "Moved.kt").write_text("/** Kept. */\nfun moved() = 1\n", encoding="utf-8")
+    _git(repo, "init", "-q")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "base")
+    org = _store_with_no_comment(tmp_path)
+    (repo / "Old.kt").write_text("/** Old words. */\nfun old() {\n    val a = 2 // px\n}\n", encoding="utf-8")
+    (repo / "Moved.kt").unlink()
+    (repo / "Home.kt").write_text("/** Kept. */\nfun moved() = 1\n", encoding="utf-8")
+    assert knowledge.check(str(tmp_path / "k"), str(org), str(repo)) == []
+    (repo / "Old.kt").write_text("/** New words. */\nfun old() {\n    val a = 2 // px\n}\n", encoding="utf-8")
+    assert [(p, n) for p, n, _, _ in knowledge.check(str(tmp_path / "k"), str(org), str(repo))] == [("Old.kt", 1)]
+
+
+def test_no_comment_is_silent_only_in_files_the_owner_listed(tmp_path):
+    repo = tmp_path / "repo"
+    (repo / "api").mkdir(parents=True)
+    _git(repo, "init", "-q")
+    (repo / ".gitignore").write_text(".harness/\n", encoding="utf-8")
+    org = _store_with_no_comment(tmp_path)
+    for name in ("api/Public.kt", "Private.kt"):
+        (repo / name).write_text("/** Words. */\nfun f() = 1\n", encoding="utf-8")
+    (repo / ".harness" / "org" / "COMMENTS_ALLOWED").write_text("api/**/*.kt\n", encoding="utf-8")
+    assert [p for p, _, _, _ in knowledge.check(str(tmp_path / "k"), str(org), str(repo))] == ["Private.kt"]
+
+
+def test_an_entry_that_still_names_the_retired_kdoc_check_is_valid_and_reports_nothing():
+    meta = {"id": "x", "kind": "lesson", "tier": "repository", "status": "accepted", "summary": "x",
+            "when": {"paths": ["**/*.kt"]}, "author": "human", "check": "kdoc_author"}
+    assert not any("'check'" in p for p in entry.validate(meta, "b"))
+    assert checks.CHECKS["kdoc_author"]("K.kt", KEYPAD) == []
 
 
 def _git(repo, *args):
