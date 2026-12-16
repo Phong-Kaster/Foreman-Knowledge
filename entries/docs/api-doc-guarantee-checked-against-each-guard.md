@@ -29,4 +29,4 @@
   }
 }
 ---
-**Never** write a guarantee in API docs or a KDoc ("every call does nothing before the editor is ready", "safe to call twice") from what the code is meant to do, because a consumer relies on the sentence and one function without the guard breaks it. Instead open each function the sentence names, check its guard, document only what the code really does (name the exceptions), and make the robustness test assert the sentence itself, one case per named function.
+**Never** write a guarantee in API docs ("every call does nothing before the editor is ready", "safe to call twice") from what the code is meant to do, because a consumer relies on the sentence and one function without the guard breaks it. Instead open each function the sentence names, check its guard, document only what the code really does (name the exceptions), and make the robustness test assert the sentence itself, one case per named function.

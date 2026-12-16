@@ -8,6 +8,7 @@ here: (path, text, repo) -> [(line_number, message)]; `repo` is the repository r
 must read another file (a translation). They are simple line rules, tuned against real code
 (Kanso, Foreman-Proving-Ground), and err toward silence: a false alarm costs a Worker an attempt.
 """
+import os
 import re
 
 KEYWORDS = {"if", "when", "for", "while", "catch", "else", "try", "finally", "do", "init", "fun",
@@ -106,29 +107,130 @@ def trailing_lambda(path, text, repo=None):
     return found
 
 
-def kdoc_author(path, text, repo=None):
-    """Every class, object, interface and function declared here has KDoc carrying `@author`."""
-    lines = text.split("\n")
+def retired(path, text, repo=None):
+    return []
+
+
+def _close_block(text, start, nested):
+    depth, index = 1, start + 2
+    while index < len(text) and depth:
+        if text.startswith("*/", index):
+            depth, index = depth - 1, index + 2
+        elif nested and text.startswith("/*", index):
+            depth, index = depth + 1, index + 2
+        else:
+            index += 1
+    return index
+
+
+def _close_quote(text, start):
+    mark = "'''" if text.startswith("'''", start) else "'"
+    index = start + len(mark)
+    while index < len(text) and not text.startswith(mark, index):
+        if len(mark) == 1 and text[index] == "\n":
+            return index
+        index += 2 if text[index] == "\\" else 1
+    return index + len(mark)
+
+
+def _comment_spans(text, java):
+    spans, modes, index = [], [["code", 0]], 0
+    while index < len(text):
+        mode = modes[-1]
+        char = text[index]
+        if mode[0] == "code":
+            if text.startswith("//", index):
+                end = text.find("\n", index)
+                end = len(text) if end < 0 else end
+                spans.append((index, end))
+                index = end
+                continue
+            if text.startswith("/*", index):
+                end = _close_block(text, index, nested=not java)
+                spans.append((index, end))
+                index = end
+                continue
+            if char == "'":
+                index = _close_quote(text, index)
+                continue
+            if text.startswith('"""', index):
+                modes.append(["raw", 0])
+                index += 3
+                continue
+            if char == '"':
+                modes.append(["string", 0])
+            elif char == "{":
+                mode[1] += 1
+            elif char == "}":
+                if mode[1] == 0 and len(modes) > 1:
+                    modes.pop()
+                else:
+                    mode[1] -= 1
+            index += 1
+            continue
+        if not java and text.startswith("${", index):
+            modes.append(["code", 0])
+            index += 2
+        elif char == "\\" and (java or mode[0] == "string"):
+            index += 2
+        elif mode[0] == "raw" and text.startswith('"""', index) and not text.startswith('""""', index):
+            modes.pop()
+            index += 3
+        elif mode[0] == "string" and char in '"\n':
+            modes.pop()
+            index += 1
+        else:
+            index += 1
+    return spans
+
+
+def _removed_lines(repo):
+    if repo is None:
+        return []
+    import subprocess
+    try:
+        out = subprocess.run(["git", "-C", repo, "diff", "-U0", "--no-color", "HEAD"], capture_output=True,
+                             text=True, encoding="utf-8", errors="replace", timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [line[1:].strip() for line in out.stdout.split("\n")
+            if line.startswith("-") and not line.startswith("--- ")]
+
+
+def _comments_allowed(path, repo):
+    listed = os.path.join(repo or "", ".harness", "org", "COMMENTS_ALLOWED")
+    if repo is None or not os.path.isfile(listed):
+        return False
+    import match
+    with open(listed, encoding="utf-8-sig") as handle:
+        globs = [line.strip() for line in handle if line.strip()]
+    return any(match.glob_regex(glob).match(path.replace("\\", "/")) for glob in globs)
+
+
+COMMENTED_CODE = (".kt", ".kts", ".java", ".gradle", ".xml")
+
+
+def no_comment(path, text, repo=None):
+    suffix = os.path.splitext(path)[1].lower()
+    if suffix not in COMMENTED_CODE or _comments_allowed(path, repo):
+        return []
+    if suffix == ".xml":
+        spans = [found.span() for found in re.finditer(r"<!--.*?(?:-->|\Z)", text, re.S)]
+    else:
+        spans = _comment_spans(text, java=suffix == ".java")
+    removed = _removed_lines(repo) if spans else []
     found = []
-    for index, raw in enumerate(lines):
-        code = _strip(raw)
-        if not DECLARATION.match(code) or code.lstrip().startswith(("*", "/*")):
-            continue
-        if re.match(r"^\s*(?:(?:private|internal|public|override)\s+)*companion\s+object\b", code):
-            continue
-        cursor = index - 1
-        while cursor >= 0 and re.match(r"^\s*@\w+", lines[cursor]):  # annotations between KDoc and code
-            cursor -= 1
-        block = []
-        if cursor >= 0 and lines[cursor].strip().endswith("*/"):
-            while cursor >= 0:
-                block.append(lines[cursor])
-                if lines[cursor].strip().startswith("/**"):
-                    break
-                cursor -= 1
-        if not block or "@author" not in "\n".join(block):
-            kind = DECLARATION.match(code).group(1)
-            found.append((index + 1, f"{kind} without a KDoc carrying @author"))
+    for start, end in spans:
+        first = text.count("\n", 0, start) + 1
+        lines = text[start:end].split("\n")
+        for offset, raw in enumerate(lines):
+            words = raw.strip()
+            if len(lines) > 1 and not re.search(r"\w", words):
+                continue
+            if any(old.endswith(words) for old in removed):
+                continue
+            found.append((first + offset, f"comment `{words[:60]}`: the owner allows no comment in code, KDoc "
+                                          "included; delete it and let the names say it"))
     return found
 
 
@@ -253,7 +355,6 @@ def string_in_every_locale(path, text, repo=None):
     normal = path.replace("\\", "/")
     if repo is None or not re.search(r"(^|/)res/values/strings\.xml$", normal):
         return []
-    import os
     res = os.path.join(repo, os.path.dirname(os.path.dirname(normal)))
     locales = []
     for name in sorted(os.listdir(res)) if os.path.isdir(res) else []:
@@ -274,5 +375,5 @@ def string_in_every_locale(path, text, repo=None):
     return found
 
 
-CHECKS = {"trailing_lambda": trailing_lambda, "kdoc_author": kdoc_author,
+CHECKS = {"trailing_lambda": trailing_lambda, "no_comment": no_comment, "kdoc_author": retired,
           "hardcoded_ui_string": hardcoded_ui_string, "string_in_every_locale": string_in_every_locale}
