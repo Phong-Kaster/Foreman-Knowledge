@@ -29,12 +29,16 @@ A pass never writes to the checkout it starts from, nor to the default branch: `
 a worktree of its own (`tree`, based on the open Dreaming pull request, else on origin's default
 branch), and `land` commits there, pushes a `dream/…` branch and opens the pull request (ADR-054). So
 it may start from any branch, a Loop Branch at the end of a run included, with a dirty tree.
+With no remote there is no pull request: the base is the default branch, or the checked-out branch when
+it is ahead by `.harness/knowledge/` alone, and the pass ends on a local `dream/…` branch that a person
+merges into the plan's `merge_into`.
 
 1. **Prepare.** In the repository's root: `python -I <S>/dream.py prepare .`
    - It prints `Refused: …` → tell the human the reason in their words and the command it names. Stop.
    - It prints the plan (JSON, also at `<workdir>/plan.json`). Keep `workdir`, `batches`,
      `analyst_prompt`, `orchestrator_prompt`, `steering`, `store`, `code_ref`, `language`, `metrics`,
      `confidence`, `retire_candidates` and `decisions`.
+   - `note` is not empty → tell the human what it says now, before step 2, and go on without waiting.
    - `batches` is empty → write `{}` to `decisions` and go to step 4.
 
 2. **Analyse.** Dispatch one Agent per batch, **all in one message** so they run in parallel, each
@@ -69,9 +73,11 @@ it may start from any branch, a Loop Branch at the end of a run included, with a
      and run `land` again.
    - `Refused: … worktree …` → run the pass again from step 1.
    - Success prints the commit and branch, `Pull request: <link>` (a new one, or the open one the pass
-     was added to), the first-attempt rate and the report. Nothing to change → no pull request.
+     was added to), the first-attempt rate and the report. Nothing to change → no pull request. With no
+     remote it prints instead the branch to merge the pass into and the two commands that do it.
 
-5. **Tell the human**, in their language: the pull request link (or that nothing needed changing),
+5. **Tell the human**, in their language: the pull request link (with no remote, the branch to merge into
+   and the commands `land` printed, unchanged, and the plan's `note` again; or that nothing needed changing),
    and that merging it is what briefs the next Workers with it; the first-attempt rate
    and which tasks needed a second attempt and why (`missing` / `not_delivered` / `ignored` / `new`);
    what was added, edited, retired; the organisation candidates (they go out with `/dream org`); the

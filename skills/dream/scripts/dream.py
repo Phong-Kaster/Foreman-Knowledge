@@ -6,12 +6,15 @@ driven by `skills/dream/SKILL.md`. Everything that can be checked or counted is 
 A pass never writes to the checkout it was started from, nor to the default branch. It works in a
 worktree of its own, based on the open Dreaming pull request when there is one (the new pass is added to
 it) or else on the remote default branch, and it ends by pushing that branch and opening (or adding to)
-the pull request. The owner reviews the knowledge on its own, apart from the run's code (ADR-054). So a
-pass can run from anywhere: from a Loop Branch at the end of a run, or from a dirty working tree.
+the pull request. A repository with no remote is based on its default branch, or on the checked-out
+branch when that one is ahead by knowledge alone; there the pass ends on a local `dream/…` branch.
+The owner reviews the knowledge on its own, apart from the run's code (ADR-054). So a pass can run from
+anywhere: from a Loop Branch at the end of a run, or from a dirty working tree.
 
     python -I dream.py prepare <repo> [--limit 20] [--days 7]
-        Find the base (the open Dreaming pull request's branch, else origin's default branch), check
-        out a worktree of it under `~/.foreman/dream/<repository>/<stamp>/tree`, select the sessions newer than the
+        Find the base (the open Dreaming pull request's branch, else origin's default branch; with no
+        remote, `_local_start`), check out a worktree of it under
+        `~/.foreman/dream/<repository>/<stamp>/tree`, select the sessions newer than the
         watermark (the base's `.harness/knowledge/dreaming.json`, or what this machine already
         proposed, whichever is later; first pass: since the last report a pass committed, else the last
         7 days), digest them, measure the first-attempt rate, count confidence, and split the digests
@@ -121,14 +124,46 @@ def _converted(root, ref):
     return any(line.rsplit("/", 1)[-1] in ("lessons", "episodes", "solutions", "topics") for line in folders.split("\n"))
 
 
+def _commits(root, old, new, *paths):
+    return int(_git(root, "rev-list", "--count", "--full-history", f"{old}..{new}", "--", *paths))
+
+
+def _local_start(root, default):
+    here = _git(root, "branch", "--show-current", check=False)
+    store = STORE.replace(os.sep, "/")
+    if not here or not _git(root, "rev-parse", "--verify", "-q", "HEAD", check=False) \
+            or not _git(root, "diff", "--name-only", default, "HEAD", "--", store):
+        return default, ""
+    learned = _commits(root, default, "HEAD", store)
+    if not learned:
+        return default, ""
+    if _commits(root, default, "HEAD", f":(exclude){store}"):
+        return default, (
+            f"{here} holds {learned} commit(s) under {store} that {default} lacks, beside commits that change other "
+            f"files. This pass starts from {default}, so the code stays out of it, and it does not see that knowledge: "
+            f"it may propose some of it again, and merging {here} later may conflict in {store}. To have it seen, "
+            f"merge {here} into {default} before running /dream.")
+    if _commits(root, "HEAD", default, store):
+        raise Refused(
+            f"{here} and {default} have both changed {store} since they parted: {here} has "
+            f"{_commits(root, default, 'HEAD')} commit(s) {default} lacks, {default} has "
+            f"{_commits(root, 'HEAD', default)} commit(s) {here} lacks. A pass started from either would miss "
+            f"what the other learned. Bring {default} into {here}:\n"
+            f'  git -C "{root}" merge {default}\n'
+            "If PROJECT.md conflicts, settle the entries first, then regenerate it and commit:\n"
+            f'  python -I "{os.path.join(HERE, "project.py")}" generate "{root}/{store}" --discard-hand-edits\n'
+            "Then run /dream again. No session was read.")
+    return here, ""
+
+
 def guard(repo):
-    """Where a pass starts from, or Refused with the reason:
-    (root, default branch, base commit, open pull request or None)."""
+    """Where a pass starts from, or Refused with the reason: (root, default branch, base commit, open pull
+    request or None, the branch a person merges the pass into, a note for the person or "")."""
     root = _git(repo, "rev-parse", "--show-toplevel")
     default = digest.default_branch(root).split("/", 1)[-1]
     if not default:
         raise Refused("cannot tell this repository's default branch: no origin/HEAD, no main, no master.")
-    pr = None
+    pr, target, note = None, default, ""
     if _git(root, "remote", check=False):
         _git(root, "fetch", "-q", "origin", default)
         pr = open_pull_request(root)
@@ -136,12 +171,13 @@ def guard(repo):
             _git(root, "fetch", "-q", "origin", pr["branch"])
         base = _git(root, "rev-parse", f"origin/{pr['branch'] if pr else default}")
     else:
-        base = _git(root, "rev-parse", default)
+        target, note = _local_start(root, default)
+        base = _git(root, "rev-parse", target)
     if not _converted(root, base):
-        raise Refused(f"{STORE} on {default} is not converted to entries yet. Run once, on {default}:\n"
+        raise Refused(f"{STORE} on {target} is not converted to entries yet. Run once, on {target}:\n"
                       f"  python -I {os.path.join(HERE, 'convert.py')} {os.path.join(root, STORE)}\n"
                       "then commit and push it.")
-    return root, default, base, pr
+    return root, default, base, pr, target, note
 
 
 def read_state(store):
@@ -237,7 +273,7 @@ def _drop_tree(root, tree):
 
 
 def prepare(repo, limit=20, days=7, projects=None):
-    root, default, base, pr = guard(repo)
+    root, default, base, pr, target, note = guard(repo)
     stamp = _now().strftime("%Y%m%dT%H%M%S-%fZ")
     _drop_stale_trees(root, _work_root(root))
     workdir = os.path.join(_work_root(root), stamp)
@@ -260,6 +296,7 @@ def prepare(repo, limit=20, days=7, projects=None):
     plan = {
         "repo": root.replace("\\", "/"), "repository": os.path.basename(root), "default_branch": default,
         "base": base, "branch": _branch_name(root, pr), "open_pr": pr, "language": language(),
+        "merge_into": target, "note": note,
         "code_ref": _git(root, "rev-parse", "HEAD"),
         "code_branch": _git(root, "branch", "--show-current", check=False) or default,
         "workdir": workdir.replace("\\", "/"), "tree": tree.replace("\\", "/"),
@@ -309,6 +346,12 @@ def _publish(plan, root, tree, title, body_path, push):
         return out.split()[-1]
     return (f"(branch {branch} pushed; `gh pr create` failed: {error}. Open it with: gh pr create "
             f"--base {plan['default_branch']} --head {branch} --body-file {body_path})")
+
+
+def _merge_by_hand(plan):
+    return (f"No remote, so no pull request. To accept the pass, merge {plan['branch']} into {plan['merge_into']}:\n"
+            f'  git -C "{plan["repo"]}" checkout {plan["merge_into"]}\n'
+            f'  git -C "{plan["repo"]}" merge {plan["branch"]}')
 
 
 def land(workdir, push=True):
@@ -368,6 +411,7 @@ def land(workdir, push=True):
         _drop_tree(root, tree)
     _remember(root, plan["watermark"])
     return {"commit": sha, "branch": plan["branch"], "pr": pr, "title": title, "subject": subject,
+            "merge": "" if _git(root, "remote", check=False) else _merge_by_hand(plan),
             "body": body_path.replace("\\", "/"), "report": report, "rate": rate}
 
 
@@ -395,6 +439,8 @@ def main(argv):
                 print(f"{result['commit']} {result['subject']} on {result['branch']}")
             if result.get("pr"):
                 print(f"Pull request: {result['pr']}")
+            if result.get("merge"):
+                print(result["merge"])
             print(result["rate"])
             print(result["report"])
     except Refused as reason:
