@@ -1,6 +1,7 @@
 """dream.py (guard, prepare, land), confidence.py and the recall cap, on throwaway git repositories."""
 import json
 import os
+import shlex
 import subprocess
 
 import pytest
@@ -10,6 +11,7 @@ import confidence
 import dream
 import entry
 import match
+import project
 
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
            GIT_COMMITTER_EMAIL="t@t")
@@ -79,6 +81,199 @@ def test_guard_refuses_an_unconverted_store(tmp_path):
     _git("add", "-A", cwd=tmp_path)
     _git("commit", "-q", "-m", "init", cwd=tmp_path)
     with pytest.raises(dream.Refused, match="not converted"):
+        dream.guard(str(tmp_path))
+
+
+@pytest.fixture
+def store_repo(tmp_path):
+    work = tmp_path / "knowledge-store"
+    _git("init", "-q", "-b", "main", str(work), cwd=tmp_path)
+    _add_entry(work, "kdoc-author")
+    return work
+
+
+def _add_entry(repo, name):
+    apply.apply(str(repo / ".harness" / "knowledge"),
+                {"write": [{"folder": "lessons", "meta": dict(LESSON, id=name), "body": "**Never** skip it."}]})
+    _git("add", "-A", cwd=repo)
+    _git("commit", "-q", "-m", f"knowledge: {name}", cwd=repo)
+
+
+def _add_code(repo, name="App.kt"):
+    (repo / name).write_text("code", encoding="utf-8")
+    _git("add", "-A", cwd=repo)
+    _git("commit", "-q", "-m", f"feat: {name}", cwd=repo)
+
+
+def _prepare(repo, tmp_path):
+    projects = tmp_path / "projects"
+    projects.mkdir(exist_ok=True)
+    return dream.prepare(str(repo), projects=str(projects))
+
+
+def test_a_store_with_no_remote_is_dreamed_from_the_branch_that_is_ahead(store_repo, tmp_path):
+    _git("checkout", "-q", "-b", "p6", cwd=store_repo)
+    for number in range(21):
+        _add_entry(store_repo, f"p6-{number}")
+    plan = _prepare(store_repo, tmp_path)
+    assert os.path.isfile(os.path.join(plan["store"], "lessons", "p6-20.md"))
+    assert plan["base"] == dream._git(str(store_repo), "rev-parse", "p6")
+
+
+def _tip(repo, name):
+    return dream._git(str(repo), "rev-parse", name)
+
+
+def _merge_settling_conflicts(repo, branch):
+    subprocess.run(["git", "merge", "-q", branch], cwd=repo, env=ENV, capture_output=True)
+    project.generate(str(repo / ".harness" / "knowledge"), discard_hand_edits=True)
+    _git("add", "-A", cwd=repo)
+    _git("commit", "-q", "-m", f"merge {branch}", cwd=repo)
+
+
+def test_a_pass_from_the_branch_ahead_says_to_merge_it_into_that_branch(store_repo, tmp_path, capsys):
+    _git("checkout", "-q", "-b", "p6", cwd=store_repo)
+    _add_entry(store_repo, "p6-rule")
+    main_before, p6_before = _tip(store_repo, "main"), _tip(store_repo, "p6")
+    plan = _prepare(store_repo, tmp_path)
+    assert plan["merge_into"] == "p6" and plan["default_branch"] == "main" and plan["note"] == ""
+    with open(plan["decisions"], "w", encoding="utf-8") as handle:
+        json.dump({"write": [{"folder": "episodes", "meta": EPISODE, "body": "b"}]}, handle)
+    assert dream.main(["dream.py", "land", plan["workdir"]]) == 0
+    printed = capsys.readouterr().out
+    assert f"merge {plan['branch']} into p6" in printed and "Pull request:" not in printed
+    assert _tip(store_repo, "main") == main_before and _tip(store_repo, "p6") == p6_before
+    for line in printed.splitlines():
+        if line.startswith("  git -C "):
+            subprocess.run(shlex.split(line), check=True, env=ENV, capture_output=True)
+    assert _tip(store_repo, "p6") == _tip(store_repo, plan["branch"])
+    assert dream._git(str(store_repo), "diff", "--name-only", p6_before, "p6").count(".harness/knowledge/") >= 3
+
+
+def test_a_pass_with_no_remote_started_from_main_says_to_merge_it_into_main(store_repo, tmp_path):
+    plan = _prepare(store_repo, tmp_path)
+    assert plan["base"] == _tip(store_repo, "main") and plan["merge_into"] == "main" and plan["note"] == ""
+    result = _land(plan, {"write": [{"folder": "episodes", "meta": EPISODE, "body": "b"}]})
+    assert f"merge {plan['branch']} into main" in result["merge"]
+
+
+def test_two_branches_that_both_learned_are_refused_before_any_work_and_the_printed_merge_unblocks(
+        store_repo, tmp_path, monkeypatch):
+    _git("checkout", "-q", "-b", "p6", cwd=store_repo)
+    _add_entry(store_repo, "p6-one")
+    _add_entry(store_repo, "p6-two")
+    _git("checkout", "-q", "main", cwd=store_repo)
+    _add_entry(store_repo, "main-one")
+    _git("checkout", "-q", "p6", cwd=store_repo)
+    with monkeypatch.context() as patched:
+        patched.setattr(dream.digest, "run", lambda *args: pytest.fail("digested"))
+        with pytest.raises(dream.Refused) as refused:
+            _prepare(store_repo, tmp_path)
+    reason = str(refused.value)
+    assert "p6 and main have both changed .harness/knowledge" in reason
+    assert "p6 has 2 commit(s) main lacks" in reason
+    assert "main has 1 commit(s) p6 lacks" in reason and "merge main\n" in reason
+    assert not os.path.isdir(dream._work_root(str(store_repo)))
+    assert len(dream._git(str(store_repo), "worktree", "list").splitlines()) == 1
+    _merge_settling_conflicts(store_repo, "main")
+    plan = _prepare(store_repo, tmp_path)
+    assert plan["merge_into"] == "p6" and plan["note"] == ""
+    assert _land(plan, {"write": [{"folder": "episodes", "meta": EPISODE, "body": "b"}]})["commit"]
+
+
+def test_a_branch_with_code_and_the_same_store_starts_from_main(store_repo, tmp_path):
+    _git("checkout", "-q", "-b", "loop/music", cwd=store_repo)
+    _add_code(store_repo)
+    plan = _prepare(store_repo, tmp_path)
+    assert plan["base"] == _tip(store_repo, "main") and plan["merge_into"] == "main" and plan["note"] == ""
+
+
+def test_a_loop_branch_with_code_and_lessons_and_no_remote_dreams_from_main_with_a_note(store_repo, tmp_path):
+    _git("checkout", "-q", "-b", "loop/music", cwd=store_repo)
+    _add_code(store_repo)
+    _add_entry(store_repo, "run-lesson")
+    plan = _prepare(store_repo, tmp_path)
+    assert plan["base"] == _tip(store_repo, "main") and plan["merge_into"] == "main"
+    assert "loop/music holds 1 commit(s) under .harness/knowledge" in plan["note"]
+    assert not os.path.exists(os.path.join(plan["tree"], "App.kt"))
+
+
+def test_a_loop_branch_is_not_refused_when_main_learned_too(store_repo, tmp_path):
+    _git("checkout", "-q", "-b", "loop/music", cwd=store_repo)
+    _add_code(store_repo)
+    _add_entry(store_repo, "run-lesson")
+    _git("checkout", "-q", "main", cwd=store_repo)
+    _add_entry(store_repo, "main-lesson")
+    _git("checkout", "-q", "loop/music", cwd=store_repo)
+    plan = _prepare(store_repo, tmp_path)
+    assert plan["base"] == _tip(store_repo, "main") and plan["merge_into"] == "main"
+    assert "loop/music holds 1 commit(s) under .harness/knowledge" in plan["note"]
+
+
+def test_code_added_then_removed_on_the_branch_still_keeps_the_base_on_main(store_repo, tmp_path):
+    _git("checkout", "-q", "-b", "p6", cwd=store_repo)
+    _add_code(store_repo)
+    _git("rm", "-q", "App.kt", cwd=store_repo)
+    _git("commit", "-q", "-m", "remove", cwd=store_repo)
+    _add_entry(store_repo, "p6-rule")
+    assert _prepare(store_repo, tmp_path)["base"] == _tip(store_repo, "main")
+
+
+def test_diverged_branches_of_which_one_learned_are_not_refused(store_repo, tmp_path):
+    _git("checkout", "-q", "-b", "p6", cwd=store_repo)
+    _add_entry(store_repo, "p6-rule")
+    _git("checkout", "-q", "main", cwd=store_repo)
+    _add_code(store_repo)
+    _git("checkout", "-q", "p6", cwd=store_repo)
+    plan = _prepare(store_repo, tmp_path)
+    assert plan["base"] == _tip(store_repo, "p6") and plan["merge_into"] == "p6"
+    _git("checkout", "-q", "-b", "loop/music", "main~1", cwd=store_repo)
+    _add_code(store_repo, "B.kt")
+    _git("checkout", "-q", "main", cwd=store_repo)
+    _add_entry(store_repo, "main-rule")
+    _git("checkout", "-q", "loop/music", cwd=store_repo)
+    plan = _prepare(store_repo, tmp_path)
+    assert plan["base"] == _tip(store_repo, "main") and plan["merge_into"] == "main" and plan["note"] == ""
+
+
+def test_a_detached_head_starts_from_main_and_an_unborn_branch_fails_as_before(store_repo, tmp_path):
+    _git("checkout", "-q", "-b", "p6", cwd=store_repo)
+    _add_entry(store_repo, "p6-rule")
+    _git("checkout", "-q", "--detach", cwd=store_repo)
+    plan = _prepare(store_repo, tmp_path)
+    assert plan["base"] == _tip(store_repo, "main") and plan["merge_into"] == "main"
+    assert plan["code_branch"] == "main"
+    _git("checkout", "-q", "--orphan", "empty", cwd=store_repo)
+    assert dream.guard(str(store_repo))[2] == _tip(store_repo, "main")
+    with pytest.raises(dream.Refused, match="rev-parse HEAD failed"):
+        _prepare(store_repo, tmp_path)
+
+
+def test_with_a_remote_the_base_stays_origin_main_whatever_the_branch_learned(repo, tmp_path):
+    _git("checkout", "-q", "-b", "loop/music", cwd=repo)
+    _add_entry(repo, "run-lesson")
+    plan = _prepare(repo, tmp_path)
+    assert plan["base"] == _tip(repo, "origin/main") and plan["merge_into"] == "main" and plan["note"] == ""
+    _add_code(repo)
+    _git("checkout", "-q", "main", cwd=repo)
+    _add_entry(repo, "main-lesson")
+    _git("push", "-q", "origin", "main", cwd=repo)
+    _git("checkout", "-q", "loop/music", cwd=repo)
+    plan = _prepare(repo, tmp_path)
+    assert plan["base"] == _tip(repo, "origin/main") and plan["note"] == ""
+    result = _land(plan, {"write": [{"folder": "episodes", "meta": EPISODE, "body": "b"}]})
+    assert result["pr"] == "https://github.com/o/app/pull/7" and result["merge"] == ""
+
+
+def test_an_unconverted_store_is_named_by_the_branch_the_pass_would_start_from(tmp_path):
+    _git("init", "-q", "-b", "main", str(tmp_path), cwd=tmp_path)
+    _add_code(tmp_path)
+    _git("checkout", "-q", "-b", "p6", cwd=tmp_path)
+    (tmp_path / ".harness" / "knowledge").mkdir(parents=True)
+    (tmp_path / ".harness" / "knowledge" / "PROJECT.md").write_text("by hand", encoding="utf-8")
+    _git("add", "-A", cwd=tmp_path)
+    _git("commit", "-q", "-m", "store", cwd=tmp_path)
+    with pytest.raises(dream.Refused, match="on p6 is not converted"):
         dream.guard(str(tmp_path))
 
 

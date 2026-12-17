@@ -206,6 +206,7 @@ Open Claude Code in a repository that uses Foreman and type:
 - **What it produces:** a pull request on a `dream/<date>` branch that changes only `.harness/knowledge/`. Its description is written for a reviewer who did not follow the run: every change comes with what happened and why it is proposed.
 - **Where it can start:** from any branch, even with uncommitted changes. A pass works in a worktree of its own and never touches your checkout or your default branch.
 - **A second pass before you merge** adds to the same pull request instead of opening another.
+- **A repository with no remote** gets no pull request: the pass ends on a local `dream/<date>` branch, and prints which branch to merge it into and the two commands that do it. It starts from your default branch, or from the branch you have checked out when that one is ahead by `.harness/knowledge/` alone. When your branch holds knowledge alone and the default branch learned too since they parted, it stops before reading any session and prints the merge to run first ([4.2](#42-a-repository-pass-step-by-step)).
 - **Foreman runs it for you** at the end of every run that ends `DONE` or `DONE_PARTIAL` ([ADR-054](https://github.com/Phong-Kaster/Foreman/blob/main/docs/adr/ADR-054-a-run-ends-by-proposing-what-it-taught-as-a-pull-request-of-its-own.md)); `-NoDream` turns that off.
 - **Language:** the pull request is written in `language` from `~/.foreman/config.json` (`en` by default, or `vi`). The entries themselves are always English, because every Worker Brief is.
 
@@ -417,11 +418,20 @@ flowchart TD
 
 | Step | Who | What happens |
 |---|---|---|
-| **1. Prepare** | `dream.py prepare` | Finds the base: the open Dreaming pull request's branch if there is one, else the remote default branch. Checks out a worktree of it under `~/.foreman/dream/<repository>/<stamp>/tree`. Selects the sessions newer than the Watermark (`.harness/knowledge/dreaming.json`), turns each into a digest of at most 30 KB, measures the first-attempt rate, counts confidence, and splits the digests into batches of about 60 KB. Prints the plan. |
+| **1. Prepare** | `dream.py prepare` | Finds the base: the open Dreaming pull request's branch if there is one, else the remote default branch, else (no remote) as the table below says. Checks out a worktree of it under `~/.foreman/dream/<repository>/<stamp>/tree`. Selects the sessions newer than the Watermark (`.harness/knowledge/dreaming.json`), turns each into a digest of at most 30 KB, measures the first-attempt rate, counts confidence, and splits the digests into batches of about 60 KB. Prints the plan. |
 | **2. Analyse** | Sonnet analysts | One analyst per batch, all in parallel. Each reads the Steering File, the store's `PROJECT.md` and its digests, and returns findings as JSON: entries to add, edit, merge or retire; why each retry happened; suggestions for Foreman; candidates for the organisation. Analysts write nothing else. |
 | **3. Judge** | The orchestrator (the session that ran `/dream`) | Merges findings that say the same thing, keeps what recurred or what a person corrected, drops what the Steering File ignores or an existing entry already says, decides each retirement candidate, and writes a plain-language *why* for every change. Writes all of it to one `decisions.json`. |
-| **4. Land** | `dream.py land` | Validates every entry before writing any (one invalid entry and nothing is written; a hand edit to `PROJECT.md` stops it too, naming the entry to change), regenerates `PROJECT.md`, keeps the report in `.harness/knowledge/dreaming/<date>.md`, advances the Watermark, commits only `.harness/knowledge/`, pushes the `dream/…` branch and opens the pull request, or comments on the open one. A pass that changes nothing opens nothing. |
+| **4. Land** | `dream.py land` | Validates every entry before writing any (one invalid entry and nothing is written; a hand edit to `PROJECT.md` stops it too, naming the entry to change), regenerates `PROJECT.md`, keeps the report in `.harness/knowledge/dreaming/<date>.md`, advances the Watermark, commits only `.harness/knowledge/`, pushes the `dream/…` branch and opens the pull request, or comments on the open one. With no remote it leaves the branch local and prints where to merge it. A pass that changes nothing opens nothing. |
 | **5. Report** | The orchestrator | Prints the pull request link, the first-attempt rate and the cause of each retry, what was added, edited or retired, the organisation candidates and the Foreman suggestions. |
+
+**Where a pass starts when there is no remote.** Decided before any session is read:
+
+| The branch you have checked out | The pass starts from |
+|---|---|
+| is the default branch, has added nothing to `.harness/knowledge/`, or HEAD is detached | the default branch |
+| has knowledge the default branch lacks, and its own commits touch nothing else | your branch; merge the pass into it |
+| has knowledge the default branch lacks, beside commits that touch code (a Loop Branch) | the default branch, so the code stays out; the plan's `note` says which knowledge the pass does not see |
+| has commits that touch only `.harness/knowledge/`, and the default branch changed it too since they parted | nothing: refused, with the `git merge` to run first |
 
 **Why digests.** A raw transcript can be 90 MB. A model never reads one; it reads a digest that keeps what a pass needs — the person's own messages, clustered errors, files written, entries read, merged commits, each subagent's role, Brief and verdict — and nothing else.
 
